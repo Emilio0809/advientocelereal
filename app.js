@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 // Cambia a 24 para probar TODOS los dias desbloqueados; dejalo en null antes de enviarselo a ella
-const DIA_PRUEBA = 0;
+const DIA_PRUEBA = null;
 
 const firebaseConfig = {
     apiKey: "AIzaSyDIXGz1fl0_FahQfI1_JhNieUonIxQKc8A",
