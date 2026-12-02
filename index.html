@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#0f2947" />
   <title>Te amo</title>
   <link rel="icon" type="image/png" href="./nosotros.png" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=2" />
   <script type="importmap">
     {
       "imports": {
@@ -56,7 +56,7 @@
         <span id="modal-badge" class="modal-badge"></span>
         <h2 id="modal-titulo"></h2>
         <p id="modal-mensaje" class="modal-mensaje"></p>
-        <img id="modal-foto" class="modal-foto hidden" alt="Recuerdo d1ía" />
+        <img id="modal-foto" class="modal-foto hidden" alt="Recuerdo del día" />
         <a id="modal-link" class="extra-link hidden" target="_blank" rel="noopener noreferrer">Abrir enlace especial</a>
         <div id="zona-vale" class="vale-box hidden">
           <p id="vale-texto"></p>
@@ -64,6 +64,28 @@
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="bgm-widget" class="bgm-widget" aria-label="Música de fondo">
+    <button type="button" id="bgm-toggle" class="bgm-pill" aria-pressed="false">
+      <span class="bgm-disc" aria-hidden="true">
+        <svg class="bgm-icon-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+          <path d="M8 5.14v14l11-7-11-7z" />
+        </svg>
+        <svg class="bgm-icon-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+          <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+        </svg>
+      </span>
+      <span class="bgm-text">
+        <span class="bgm-title">Snow Flower</span>
+        <span class="bgm-sep">·</span>
+        <span id="bgm-status" class="bgm-sub">V</span>
+      </span>
+      <span class="bgm-waves" aria-hidden="true">
+        <i></i><i></i><i></i>
+      </span>
+    </button>
+    <audio id="bgm-player" src="./Snow Flower (feat. Peakboy) by V.mp3" preload="auto" loop playsinline></audio>
   </div>
 
   <script type="module" src="app.js"></script>

@@ -1213,3 +1213,43 @@ onValue(ref(db, "adviento/dias"), (snapshot) => {
         pintarModal(diaSeleccionado);
     }
 });
+
+const bgmWidgetEl = document.getElementById("bgm-widget");
+const bgmPlayerEl = document.getElementById("bgm-player");
+const bgmToggleEl = document.getElementById("bgm-toggle");
+const bgmStatusEl = document.getElementById("bgm-status");
+
+function actualizarEstadoBgm() {
+    if (!bgmPlayerEl || !bgmToggleEl || !bgmWidgetEl) return;
+    const sonando = !bgmPlayerEl.paused && !bgmPlayerEl.ended;
+    bgmWidgetEl.classList.toggle("is-playing", sonando);
+    bgmToggleEl.setAttribute("aria-pressed", String(sonando));
+    if (bgmStatusEl) {
+        bgmStatusEl.textContent = sonando ? "Sonando" : "V";
+    }
+}
+
+if (bgmPlayerEl && bgmToggleEl) {
+    bgmPlayerEl.volume = 0.45;
+
+    bgmToggleEl.addEventListener("click", async () => {
+        if (bgmPlayerEl.paused) {
+            try {
+                await bgmPlayerEl.play();
+                actualizarEstadoBgm();
+            } catch (err) {
+                console.error("Error al reproducir Snow Flower:", err);
+                mostrarToast("No se pudo cargar el archivo de audio");
+            }
+        } else {
+            bgmPlayerEl.pause();
+            actualizarEstadoBgm();
+        }
+    });
+
+    bgmPlayerEl.addEventListener("play", actualizarEstadoBgm);
+    bgmPlayerEl.addEventListener("pause", actualizarEstadoBgm);
+    actualizarEstadoBgm();
+}
+
+//Snow Flower (feat. Peakboy) V

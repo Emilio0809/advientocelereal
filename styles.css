@@ -611,3 +611,135 @@ body {
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
+
+/* Reproductor fijo arriba a la derecha */
+.bgm-widget {
+  position: fixed;
+  top: calc(14px + env(safe-area-inset-top));
+  right: 16px;
+  z-index: 45;
+}
+
+.bgm-pill {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px 5px 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(186, 230, 253, 0.36);
+  background: linear-gradient(135deg, rgba(13, 39, 68, 0.82), rgba(46, 16, 101, 0.78));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 22px rgba(4, 14, 28, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f8fdff;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.bgm-pill:hover {
+  border-color: rgba(192, 132, 252, 0.72);
+}
+
+.bgm-pill:active {
+  transform: scale(0.95);
+}
+
+.bgm-widget.is-playing .bgm-pill {
+  border-color: rgba(192, 132, 252, 0.88);
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.bgm-disc {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #38bdf8 0%, #a855f7 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(56, 189, 248, 0.45);
+}
+
+.bgm-icon-play {
+  margin-left: 1.5px;
+}
+
+.bgm-icon-pause {
+  display: none;
+}
+
+.bgm-widget.is-playing .bgm-icon-play {
+  display: none;
+}
+
+.bgm-widget.is-playing .bgm-icon-pause {
+  display: block;
+}
+
+.bgm-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bgm-title {
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.bgm-sep {
+  color: rgba(186, 230, 253, 0.55);
+}
+
+.bgm-sub {
+  font-weight: 600;
+  color: #bae6fd;
+}
+
+.bgm-waves {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 11px;
+}
+
+.bgm-waves i {
+  display: block;
+  width: 2.5px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(125, 211, 252, 0.5);
+}
+
+.bgm-widget.is-playing .bgm-waves i {
+  background: linear-gradient(180deg, #e9d5ff, #38bdf8);
+  animation: bgmWave 0.85s ease-in-out infinite;
+}
+
+.bgm-widget.is-playing .bgm-waves i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+
+.bgm-widget.is-playing .bgm-waves i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+@keyframes bgmWave {
+  0%, 100% { height: 4px; }
+  50% { height: 11px; }
+}
+
+/* En celular deja aire arriba para que no choque con el contador */
+@media (max-width: 680px) {
+  .topbar {
+    padding-top: calc(56px + env(safe-area-inset-top));
+  }
+}
