@@ -2,8 +2,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { montarMinijuegoSiCorresponde } from "./minijuegos.js";
 
-// Cambia a 24 para probar TODOS los dias desbloqueados; dejalo en null antes de enviarselo a ella
+// Cambia a 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
 
 const firebaseConfig = {
@@ -38,6 +39,7 @@ const tituloEl = document.getElementById("modal-titulo");
 const mensajeEl = document.getElementById("modal-mensaje");
 const fotoEl = document.getElementById("modal-foto");
 const linkEl = document.getElementById("modal-link");
+const zonaMinijuegoEl = document.getElementById("zona-minijuego");
 const zonaValeEl = document.getElementById("zona-vale");
 const valeTextoEl = document.getElementById("vale-texto");
 const btnCanjearEl = document.getElementById("btn-canjear");
@@ -81,6 +83,8 @@ const ESTILOS_POR_DIA = {
 let datosDias = {};
 let diaSeleccionado = null;
 let toastTimer = null;
+const minijuegosCompletados = new Set();
+let diaMinijuegoMontado = null;
 
 function actualizarContador() {
     if (!contadorBox) return;
@@ -216,20 +220,20 @@ function animarFX() {
 }
 animarFX();
 
-/* ===== MODAL Y FIREBASE ===== */
-function pintarModal(dia) {
-    const info = datosDias[dia] || {
-        titulo: `Día ${dia}`,
-        mensaje: "Aún estoy preparando esta sorpresa para ti."
-    };
+/* ===== MODAL, MINIJUEGOS Y FIREBASE ===== */
+function limpiarZonaMinijuego() {
+    diaMinijuegoMontado = null;
+    if (zonaMinijuegoEl) {
+        zonaMinijuegoEl.classList.add("hidden");
+        zonaMinijuegoEl.innerHTML = "";
+    }
+}
 
-    const estilo = obtenerEstilo(dia, info);
-    const { icono, etiqueta } = ESTILOS[estilo];
+function revelarContenidoDia(dia, info, estilo) {
+    limpiarZonaMinijuego();
 
-    modalCardEl.className = `modal-card tema-${estilo}`;
-    badgeEl.textContent = `${icono} ${etiqueta}`;
-    tituloEl.textContent = info.titulo || `Día ${dia}`;
     mensajeEl.textContent = info.mensaje || "";
+    mensajeEl.classList.remove("hidden");
 
     if (info.fotoUrl) {
         fotoEl.src = info.fotoUrl;
@@ -256,19 +260,60 @@ function pintarModal(dia) {
     }
 }
 
+function pintarModal(dia) {
+    const info = datosDias[dia] || {
+        titulo: `Día ${dia}`,
+        mensaje: "Aún estoy preparando esta sorpresa para ti."
+    };
+
+    const estilo = obtenerEstilo(dia, info);
+    const { icono, etiqueta } = ESTILOS[estilo];
+
+    modalCardEl.className = `modal-card tema-${estilo}`;
+    badgeEl.textContent = `${icono} ${etiqueta}`;
+    tituloEl.textContent = info.titulo || `Día ${dia}`;
+
+    const requiereMinijuego = [7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
+    if (requiereMinijuego && zonaMinijuegoEl) {
+        mensajeEl.classList.add("hidden");
+        fotoEl.classList.add("hidden");
+        linkEl.classList.add("hidden");
+        zonaValeEl.classList.add("hidden");
+
+        // Evita reiniciar el minijuego si llega una actualizacion de Firebase mientras juega
+        if (diaMinijuegoMontado === dia) return;
+        diaMinijuegoMontado = dia;
+
+        montarMinijuegoSiCorresponde(dia, zonaMinijuegoEl, () => {
+            minijuegosCompletados.add(dia);
+            const infoActual = datosDias[dia] || info;
+            revelarContenidoDia(dia, infoActual, obtenerEstilo(dia, infoActual));
+            lanzarConfeti();
+            if (!infoActual.abierto) {
+                update(ref(db, `adviento/dias/${dia}`), { abierto: true });
+            }
+        });
+        return;
+    }
+
+    revelarContenidoDia(dia, info, estilo);
+}
+
 function abrirDia(dia) {
     diaSeleccionado = dia;
     pintarModal(dia);
     modalEl.classList.remove("hidden");
     lanzarConfeti();
 
+    const esDiaMinijuego = [7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
     const info = datosDias[dia] || {};
-    if (!info.abierto) {
+    if (!esDiaMinijuego && !info.abierto) {
         update(ref(db, `adviento/dias/${dia}`), { abierto: true });
     }
 }
 
 function cerrarModal() {
+    limpiarZonaMinijuego();
     modalEl.classList.add("hidden");
     diaSeleccionado = null;
 }
@@ -695,10 +740,12 @@ const mascotasAnimadas = [];
 
 function abrirDetallitoMascota(mascota) {
     diaSeleccionado = null;
+    limpiarZonaMinijuego();
     modalCardEl.className = "modal-card tema-foto modo-wilson-full";
     badgeEl.textContent = mascota.subtituloModal;
     tituloEl.textContent = mascota.nombre;
     mensajeEl.textContent = mascota.mensaje;
+    mensajeEl.classList.remove("hidden");
 
     fotoEl.src = mascota.foto;
     fotoEl.classList.remove("hidden");
@@ -1251,5 +1298,3 @@ if (bgmPlayerEl && bgmToggleEl) {
     bgmPlayerEl.addEventListener("pause", actualizarEstadoBgm);
     actualizarEstadoBgm();
 }
-
-//Snow Flower (feat. Peakboy) V
