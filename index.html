@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f2947" />
+  <title>Te amo</title>
+  <link rel="icon" type="image/png" href="./nosotros.png" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <div id="contador-box" class="contador-box">¿Cuánto falta?</div>
+    <div class="brand">
+      <h1>Arbolito de navidad</h1>
+      <p id="progreso-txt" class="subtitle">0 de 24 sorpresas descubiertas</p>
+    </div>
+
+    <nav class="mode-switch" aria-label="Cambiar vista">
+      <button id="btn-vista-3d" class="switch-btn active" type="button">Árbol 3D</button>
+      <button id="btn-vista-bento" class="switch-btn" type="button">Puertas 3D</button>
+    </nav>
+  </header>
+
+  <main class="main-wrap">
+    <!-- OPCIÓN 1: Mundo 3D interactivo con Three.js -->
+    <section id="vista-3d" class="vista vista-3d active" aria-label="Árbol de adviento en 3D">
+      <div id="canvas-3d" class="canvas-3d"></div>
+      <div class="hint-3d">Arrastra para girar • Pellizca para zoom • Toca un día brillante</div>
+    </section>
+
+    <!-- OPCIÓN 2: Bento 3D con puertas con bisagra -->
+    <section id="vista-bento" class="vista vista-bento" aria-label="Calendario de puertas 3D">
+      <div id="grid-dias" class="bento-grid"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="escena-modal">
+      <div id="modal-card" class="modal-card">
+        <button id="cerrar-modal" class="close-btn" aria-label="Cerrar">✕</button>
+        <span id="modal-badge" class="modal-badge"></span>
+        <h2 id="modal-titulo"></h2>
+        <p id="modal-mensaje" class="modal-mensaje"></p>
+        <img id="modal-foto" class="modal-foto hidden" alt="Recuerdo d1ía" />
+        <a id="modal-link" class="extra-link hidden" target="_blank" rel="noopener noreferrer">Abrir enlace especial</a>
+        <div id="zona-vale" class="vale-box hidden">
+          <p id="vale-texto"></p>
+          <button id="btn-canjear" class="btn-canjear">Canjear vale</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
