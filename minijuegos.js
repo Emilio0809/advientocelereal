@@ -1,8 +1,78 @@
 const MINIJUEGOS_POR_DIA = {
+    4: "quiz_bts",
     7: "memoria",
     14: "estrellitas",
     21: "rasca"
 };
+
+const PREGUNTAS_BTS = [
+    {
+        pregunta: "¿En qué fecha debutó BTS?",
+        opciones: [
+            "13 de junio de 2013",
+            "9 de julio de 2013",
+            "1 de septiembre de 2014"
+        ],
+        correcta: 0
+    },
+    {
+        pregunta: "¿Qué personaje de BT21 fue creado por V?",
+        opciones: [
+            "Cooky",
+            "Tata",
+            "Chimmy"
+        ],
+        correcta: 1
+    },
+    {
+        pregunta: "¿Qué canción le dio a BTS su primer #1 en el Billboard Hot 100(injustamente obvio amor)?",
+        opciones: [
+            "Butter",
+            "Boy With Luv",
+            "Dynamite"
+        ],
+        correcta: 2
+    },
+    {
+        pregunta: "¿Qué significan las siglas ARMY?",
+        opciones: [
+            "Adorable Representative M.C. for Youth",
+            "Always Ready Music Youth",
+            "Amazing Rhythm Makers of Youth"
+        ],
+        correcta: 0
+    },
+    {
+        pregunta: "Pregunta definitiva: ¿Quién es más guapo, Emilio o el inutil de jk?",
+        opciones: [
+            "JK",
+            "Emilio",
+            "No puedo decidir porque soy una falsa"
+        ],
+        correcta: 1
+    }
+];
+
+const MENSAJES_PUNTAJE = {
+    0: "no eres army de corazon infiel falsa",
+    1: "me decepcionas amor",
+    2: "se supone que eras mejor bb",
+    3: "puedes mejorar corazon de melon",
+    4: "asooo tu muy bien amor si eres army de vdd",
+    5: "yeeeeiiiii mi mujer si es una army de corazon vivaaaa"
+};
+
+const MENSAJES_ERROR_JK = [
+    "neta?",
+    "amor de vdd?",
+    "escoje bien",
+    "me estoy enojando",
+    "amor vamos a terminar",
+    "ya celeste de vdd"
+];
+
+const VALE_QUIZ_BTS = "Comprar pase pro de bodrio stars";
+const MAX_INTENTOS_QUIZ = 3;
 
 let audioCtx = null;
 
@@ -57,6 +127,183 @@ function vibrar(patron) {
     try {
         if (navigator.vibrate) navigator.vibrate(patron);
     } catch (_) {}
+}
+
+function renderQuizBTS(contenedor, onGanar) {
+    let intento = 1;
+    let indice = 0;
+    let aciertos = 0;
+    let bloqueado = false;
+    let falloUltima = false;
+    let erroresUltima = 0;
+
+    function iniciarIntento() {
+        if (!contenedor.isConnected) return;
+        indice = 0;
+        aciertos = 0;
+        bloqueado = false;
+        falloUltima = false;
+        erroresUltima = 0;
+
+        contenedor.innerHTML = `
+            <p class="mj-instruccion">Si consigues las 5 buenas te toca regalo (tienes ${MAX_INTENTOS_QUIZ} oportunidades va) </p>
+            <div class="mj-quiz-box">
+                <div class="mj-quiz-progreso" id="mj-quiz-progreso"></div>
+                <p class="mj-quiz-pregunta" id="mj-quiz-pregunta"></p>
+                <div class="mj-quiz-opciones" id="mj-quiz-opciones"></div>
+                <p class="mj-quiz-aviso hidden" id="mj-quiz-aviso"></p>
+            </div>
+            <p class="mj-estado" id="mj-quiz-estado">Aciertos: 0 / ${PREGUNTAS_BTS.length}</p>
+        `;
+
+        mostrarPregunta();
+    }
+
+    function mostrarPregunta() {
+        if (!contenedor.isConnected) return;
+        bloqueado = false;
+
+        const progresoEl = contenedor.querySelector("#mj-quiz-progreso");
+        const preguntaEl = contenedor.querySelector("#mj-quiz-pregunta");
+        const opcionesEl = contenedor.querySelector("#mj-quiz-opciones");
+        const avisoEl = contenedor.querySelector("#mj-quiz-aviso");
+        const estadoEl = contenedor.querySelector("#mj-quiz-estado");
+
+        const actual = PREGUNTAS_BTS[indice];
+        const esUltima = indice === PREGUNTAS_BTS.length - 1;
+
+        progresoEl.textContent = `Intento ${intento} de ${MAX_INTENTOS_QUIZ} · Pregunta ${indice + 1} de ${PREGUNTAS_BTS.length}`;
+        preguntaEl.textContent = actual.pregunta;
+        opcionesEl.innerHTML = "";
+        avisoEl.classList.add("hidden");
+        avisoEl.textContent = "";
+
+        actual.opciones.forEach((texto, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mj-opcion";
+            btn.textContent = texto;
+
+            btn.addEventListener("click", () => {
+                if (bloqueado) return;
+                bloqueado = true;
+
+                // En la ultima pregunta no avanza hasta que seleccione Emilio
+                if (esUltima && idx !== actual.correcta) {
+                    falloUltima = true;
+                    btn.classList.add("incorrecta");
+                    sonar("error");
+                    vibrar([40, 30, 40]);
+
+                    const msgEnojo = MENSAJES_ERROR_JK[erroresUltima % MENSAJES_ERROR_JK.length];
+                    erroresUltima++;
+                    avisoEl.textContent = msgEnojo;
+                    avisoEl.classList.remove("hidden");
+
+                    setTimeout(() => {
+                        if (!contenedor.isConnected) return;
+                        btn.classList.remove("incorrecta");
+                        bloqueado = false;
+                    }, 600);
+                    return;
+                }
+
+                if (idx === actual.correcta) {
+                    if (!esUltima || !falloUltima) {
+                        aciertos++;
+                    }
+                    btn.classList.add("correcta");
+                    sonar("ok");
+                    vibrar(20);
+                    if (esUltima) {
+                        avisoEl.textContent = falloUltima ? "hasta que por fin escojes bien 🙄" : "asi me gusta amor";
+                        avisoEl.classList.remove("hidden");
+                    }
+                } else {
+                    btn.classList.add("incorrecta");
+                    const correctaBtn = opcionesEl.children[actual.correcta];
+                    if (correctaBtn) correctaBtn.classList.add("correcta");
+                    sonar("error");
+                }
+
+                estadoEl.textContent = `Aciertos: ${aciertos} / ${PREGUNTAS_BTS.length}`;
+
+                setTimeout(() => {
+                    if (!contenedor.isConnected) return;
+                    indice++;
+                    if (indice < PREGUNTAS_BTS.length) {
+                        mostrarPregunta();
+                    } else {
+                        mostrarResultado();
+                    }
+                }, 1200);
+            });
+
+            opcionesEl.appendChild(btn);
+        });
+    }
+
+    function mostrarResultado() {
+        if (!contenedor.isConnected) return;
+
+        const ganoPerfecto = aciertos === PREGUNTAS_BTS.length;
+        const quedanIntentos = intento < MAX_INTENTOS_QUIZ;
+        const mensajeFinal = MENSAJES_PUNTAJE[aciertos] || "";
+
+        if (ganoPerfecto) {
+            sonar("win");
+            vibrar([30, 40, 60]);
+            contenedor.innerHTML = `
+                <div class="mj-resultado-box">
+                    <p class="mj-resultado-score">Resultado: ${aciertos} / ${PREGUNTAS_BTS.length}</p>
+                    <p class="mj-resultado-msg">${mensajeFinal}</p>
+                    <div class="mj-vale-ganado">
+                        <span>Desbloqueaste un vale amor</span>
+                    </div>
+                    <button type="button" id="mj-btn-continuar" class="mj-btn-accion">Reclamar vale y mandame mensaje para tu sorpresa extra</button>
+                </div>
+            `;
+
+            contenedor.querySelector("#mj-btn-continuar").addEventListener("click", () => {
+                onGanar({ ganoVale: true, aciertos, valeTexto: VALE_QUIZ_BTS });
+            });
+            return;
+        }
+
+        sonar("error");
+
+        if (quedanIntentos) {
+            const restantes = MAX_INTENTOS_QUIZ - intento;
+            contenedor.innerHTML = `
+                <div class="mj-resultado-box">
+                    <p class="mj-resultado-score">Resultado: ${aciertos} / ${PREGUNTAS_BTS.length}</p>
+                    <p class="mj-resultado-msg">${mensajeFinal}</p>
+                    <p class="mj-instruccion">Te ${restantes === 1 ? "queda 1 oportunidad" : `quedan ${restantes} oportunidades`} para sacar 5/5 y ganar tu vale.</p>
+                    <button type="button" id="mj-btn-reintentar" class="mj-btn-accion">Volver a intentar (${intento + 1}/${MAX_INTENTOS_QUIZ})</button>
+                </div>
+            `;
+
+            contenedor.querySelector("#mj-btn-reintentar").addEventListener("click", () => {
+                intento++;
+                iniciarIntento();
+            });
+        } else {
+            contenedor.innerHTML = `
+                <div class="mj-resultado-box">
+                    <p class="mj-resultado-score">Resultado: ${aciertos} / ${PREGUNTAS_BTS.length}</p>
+                    <p class="mj-resultado-msg">${mensajeFinal}</p>
+                    <p class="mj-instruccion">Se acabaron tus ${MAX_INTENTOS_QUIZ} oportunidades para el vale de bodrio stars 😢</p>
+                    <button type="button" id="mj-btn-continuar" class="mj-btn-accion">Ver sorpresa del día</button>
+                </div>
+            `;
+
+            contenedor.querySelector("#mj-btn-continuar").addEventListener("click", () => {
+                onGanar({ ganoVale: false, aciertos });
+            });
+        }
+    }
+
+    iniciarIntento();
 }
 
 function renderMemoria(contenedor, onGanar) {
@@ -282,7 +529,8 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     contenedor.classList.remove("hidden");
     contenedor.innerHTML = "";
 
-    if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
+    if (tipo === "quiz_bts") renderQuizBTS(contenedor, onCompletar);
+    else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
 

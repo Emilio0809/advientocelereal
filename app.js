@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { montarMinijuegoSiCorresponde } from "./minijuegos.js";
 
-// Cambia a 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
+// Cambia a 4, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
 
 const firebaseConfig = {
@@ -49,7 +49,7 @@ const ESTILOS = {
     vale: { icono: "🎁", etiqueta: "Vale canjeable" },
     musica: { icono: "🎵", etiqueta: "Canción especial" },
     foto: { icono: "❄️", etiqueta: "Recuerdo" },
-    especial: { icono: "🎉", etiqueta: "Sorpresa especial" }
+    especial: { icono: "🎉", etiqueta: "Sorpresa mi amor" }
 };
 
 // Mantiene 1 y 2 como estan y fechas importantes (7, 14, 21 y 24) en especial; varia el resto
@@ -57,7 +57,7 @@ const ESTILOS_POR_DIA = {
     1: "carta",
     2: "carta",
     3: "foto",
-    4: "musica",
+    4: "especial",
     5: "vale",
     6: "carta",
     7: "especial",
@@ -273,7 +273,7 @@ function pintarModal(dia) {
     badgeEl.textContent = `${icono} ${etiqueta}`;
     tituloEl.textContent = info.titulo || `Día ${dia}`;
 
-    const requiereMinijuego = [7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
+    const requiereMinijuego = [4, 7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
     if (requiereMinijuego && zonaMinijuegoEl) {
         mensajeEl.classList.add("hidden");
         fotoEl.classList.add("hidden");
@@ -284,14 +284,30 @@ function pintarModal(dia) {
         if (diaMinijuegoMontado === dia) return;
         diaMinijuegoMontado = dia;
 
-        montarMinijuegoSiCorresponde(dia, zonaMinijuegoEl, () => {
+        montarMinijuegoSiCorresponde(dia, zonaMinijuegoEl, (resultado = {}) => {
             minijuegosCompletados.add(dia);
-            const infoActual = datosDias[dia] || info;
-            revelarContenidoDia(dia, infoActual, obtenerEstilo(dia, infoActual));
-            lanzarConfeti();
+            const res = resultado || {};
+            const cambios = {};
+            const infoActual = { ...(datosDias[dia] || info) };
+
             if (!infoActual.abierto) {
-                update(ref(db, `adviento/dias/${dia}`), { abierto: true });
+                cambios.abierto = true;
+                infoActual.abierto = true;
             }
+            if (res.ganoVale && res.valeTexto) {
+                cambios.valeTexto = res.valeTexto;
+                infoActual.valeTexto = res.valeTexto;
+            }
+
+            if (Object.keys(cambios).length) {
+                update(ref(db, `adviento/dias/${dia}`), cambios);
+            }
+
+            const estiloActual = obtenerEstilo(dia, infoActual);
+            modalCardEl.className = `modal-card tema-${estiloActual}`;
+            badgeEl.textContent = `${ESTILOS[estiloActual].icono} ${ESTILOS[estiloActual].etiqueta}`;
+            revelarContenidoDia(dia, infoActual, estiloActual);
+            lanzarConfeti();
         });
         return;
     }
@@ -305,7 +321,7 @@ function abrirDia(dia) {
     modalEl.classList.remove("hidden");
     lanzarConfeti();
 
-    const esDiaMinijuego = [7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
+    const esDiaMinijuego = [4, 7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
     const info = datosDias[dia] || {};
     if (!esDiaMinijuego && !info.abierto) {
         update(ref(db, `adviento/dias/${dia}`), { abierto: true });

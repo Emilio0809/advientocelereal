@@ -840,3 +840,132 @@ body {
     transition: opacity 0.25s ease;
     cursor: crosshair;
 }
+
+.mj-quiz-box {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.mj-quiz-progreso {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #e9d5ff;
+    text-align: center;
+}
+
+.mj-quiz-pregunta {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-align: center;
+    line-height: 1.38;
+}
+
+.mj-quiz-opciones {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mj-opcion {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(186, 230, 253, 0.36);
+    background: rgba(15, 39, 68, 0.78);
+    color: #f8fdff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.mj-opcion:active {
+    transform: scale(0.98);
+}
+
+.mj-opcion.correcta {
+    background: rgba(16, 185, 129, 0.28);
+    border-color: #34d399;
+    color: #ecfdf5;
+}
+
+.mj-opcion.incorrecta {
+    background: rgba(244, 63, 94, 0.25);
+    border-color: #fb7185;
+    color: #ffe4e6;
+}
+
+.mj-quiz-aviso {
+    margin: 4px 0 0;
+    padding: 8px 12px;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 0.86rem;
+    font-weight: 800;
+    color: #ffe4e6;
+    background: rgba(244, 63, 94, 0.25);
+    border: 1px solid rgba(251, 113, 133, 0.6);
+}
+
+.mj-resultado-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.mj-resultado-score {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #e9d5ff;
+}
+
+.mj-resultado-msg {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #ffffff;
+    line-height: 1.4;
+}
+
+.mj-vale-ganado {
+    width: 100%;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1.5px dashed #7dd3fc;
+    background: rgba(56, 189, 248, 0.16);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.mj-vale-ganado span {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #bae6fd;
+}
+
+.mj-vale-ganado strong {
+    font-size: 0.96rem;
+    color: #ffffff;
+}
+
+.mj-btn-accion {
+    width: 100%;
+    margin-top: 4px;
+    padding: 12px 14px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #bae6fd 0%, #c084fc 100%);
+    color: #062540;
+    font-size: 0.92rem;
+    font-weight: 800;
+    cursor: pointer;
+}
