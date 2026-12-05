@@ -1,9 +1,38 @@
 const MINIJUEGOS_POR_DIA = {
     4: "quiz_bts",
+    5: "cinco_cosas",
     7: "memoria",
     14: "estrellitas",
     21: "rasca"
 };
+
+const CINCO_COSAS_DIA_5 = [
+    {
+        etiqueta: "1.- Tu risa",
+        titulo: "El como te ries",
+        texto: "Esto ya te lo he dicho varias veces amor pero de vdd me encanta escuchar tu risa, me hace tan feliz y es que de vdd te ves tan tierna amor ay como te amo jijiji."
+    },
+    {
+        etiqueta: "2.- Tu humor",
+        titulo: "Tus chistes",
+        texto: "De vdd que es bien chistoso que tengamos un humor tan similar amor y es tan lindo porque nos entedemos y hacemos muchos chistes, te amo mucho corazon"
+    },
+    {
+        etiqueta: "03.- Tu forma de ser",
+        titulo: "Me siento amado",
+        texto: "Me enamora mucho tu forma de ser, eres la mejor mujer del mundo amor todo de ti me encanta de vdd, excepto las veces en las que te enojas porque luego te pones de infiel"
+    },
+    {
+        etiqueta: "04.- Tu cuerpo",
+        titulo: "Eres muy sexy 😍",
+        texto: "Obvio no podía faltar esto amor, claro que me encanta el como eres pero obvio tu cuerpo no se queda atras y nunca lo hara, me encantas mucho amor"
+    },
+    {
+        etiqueta: "5.- Tu y yo",
+        titulo: "Cele y Emi",
+        texto: "Y por ultimo lo que mas me gusta que somos tu y yo porque no hay nada mejor que nosotros juntos, por eso nos vamos a casar y vamos a tener una familia va mi amor 🥰"
+    }
+];
 
 const PREGUNTAS_BTS = [
     {
@@ -120,13 +149,77 @@ function sonar(tipo) {
             osc.start(ahora);
             osc.stop(ahora + 0.15);
         }
-    } catch (_) {}
+    } catch (_) { }
 }
 
 function vibrar(patron) {
     try {
         if (navigator.vibrate) navigator.vibrate(patron);
-    } catch (_) {}
+    } catch (_) { }
+}
+
+function renderCincoCosas(contenedor, onCompletar) {
+    let indice = 0;
+    let revelada = false;
+
+    function render() {
+        if (!contenedor.isConnected) return;
+        const item = CINCO_COSAS_DIA_5[indice];
+        const esUltima = indice === CINCO_COSAS_DIA_5.length - 1;
+
+        contenedor.innerHTML = `
+            <div class="d5-wrap">
+                <div class="d5-progreso">
+                    ${CINCO_COSAS_DIA_5.map((_, i) => `
+                        <span class="d5-dot ${i < indice ? "vista" : i === indice ? "activa" : ""}"></span>
+                    `).join("")}
+                </div>
+                <p class="d5-contador">${indice + 1} de ${CINCO_COSAS_DIA_5.length}</p>
+
+                <button type="button" id="d5-card" class="d5-card ${revelada ? "revelada" : ""}">
+                    <span class="d5-chip">${item.etiqueta}</span>
+                    ${revelada
+                ? `<h4 class="d5-titulo">${item.titulo}</h4>
+                               <p class="d5-texto">${item.texto}</p>`
+                : `<div class="d5-sello">✦</div>
+                               <p class="d5-tap">Toca para descubrir</p>`
+            }
+                </button>
+
+                <button type="button" id="d5-next" class="mj-btn-accion ${revelada ? "" : "hidden"}">
+                    ${esUltima ? "Ver sorpresa del Día 5" : "Siguiente"}
+                </button>
+            </div>
+        `;
+
+        const cardBtn = contenedor.querySelector("#d5-card");
+        const nextBtn = contenedor.querySelector("#d5-next");
+
+        cardBtn.addEventListener("click", () => {
+            if (revelada) return;
+            revelada = true;
+            sonar("ok");
+            vibrar(18);
+            render();
+        });
+
+        nextBtn.addEventListener("click", () => {
+            if (!revelada) return;
+            if (!esUltima) {
+                indice++;
+                revelada = false;
+                render();
+            } else {
+                sonar("win");
+                vibrar([30, 40, 60]);
+                onCompletar({
+                    cierreDia5: "ahora dime tu que es lo que mas te gusta de mi amor"
+                });
+            }
+        });
+    }
+
+    render();
 }
 
 function renderQuizBTS(contenedor, onGanar) {
@@ -502,7 +595,7 @@ function renderRasca(contenedor, onGanar) {
         if (pct >= 52) {
             ganado = true;
             canvas.style.opacity = "0";
-            estado.textContent = "¡Listo! Abriendo sorpresa...";
+            estado.textContent = "¡Listo! Abriendo sorpresa";
             sonar("win");
             vibrar([30, 40, 60]);
             setTimeout(onGanar, 450);
@@ -530,6 +623,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     contenedor.innerHTML = "";
 
     if (tipo === "quiz_bts") renderQuizBTS(contenedor, onCompletar);
+    else if (tipo === "cinco_cosas") renderCincoCosas(contenedor, onCompletar);
     else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);

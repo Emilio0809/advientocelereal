@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { montarMinijuegoSiCorresponde } from "./minijuegos.js";
 
-// Cambia a 4, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
+// Cambia a 4, 5, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
 
 const firebaseConfig = {
@@ -44,12 +44,15 @@ const zonaValeEl = document.getElementById("zona-vale");
 const valeTextoEl = document.getElementById("vale-texto");
 const btnCanjearEl = document.getElementById("btn-canjear");
 
+const DIAS_CON_MINIJUEGO = [4, 5, 7, 14, 21];
+
 const ESTILOS = {
     carta: { icono: "✉️", etiqueta: "Carta del día" },
     vale: { icono: "🎁", etiqueta: "Vale canjeable" },
     musica: { icono: "🎵", etiqueta: "Canción especial" },
     foto: { icono: "❄️", etiqueta: "Recuerdo" },
-    especial: { icono: "🎉", etiqueta: "Sorpresa mi amor" }
+    especial: { icono: "🎉", etiqueta: "Sorpresa mi amor" },
+    amor: { icono: "🥰", etiqueta: "Te amo mucho" }
 };
 
 // Mantiene 1 y 2 como estan y fechas importantes (7, 14, 21 y 24) en especial; varia el resto
@@ -58,7 +61,7 @@ const ESTILOS_POR_DIA = {
     2: "carta",
     3: "foto",
     4: "especial",
-    5: "vale",
+    5: "amor",
     6: "carta",
     7: "especial",
     8: "musica",
@@ -84,6 +87,7 @@ let datosDias = {};
 let diaSeleccionado = null;
 let toastTimer = null;
 const minijuegosCompletados = new Set();
+const resultadosMinijuegos = new Map();
 let diaMinijuegoMontado = null;
 
 function actualizarContador() {
@@ -229,11 +233,25 @@ function limpiarZonaMinijuego() {
     }
 }
 
-function revelarContenidoDia(dia, info, estilo) {
+function revelarContenidoDia(dia, info, estilo, extra = {}) {
     limpiarZonaMinijuego();
 
-    mensajeEl.textContent = info.mensaje || "";
-    mensajeEl.classList.remove("hidden");
+    const cierre = extra?.cierreDia5 || (dia === 5 ? "ahora dime tu que es lo que mas te gusta de mi amor" : "");
+    if (cierre && zonaMinijuegoEl) {
+        const cierreEl = document.createElement("p");
+        cierreEl.className = "d5-cierre-msg";
+        cierreEl.textContent = cierre;
+        zonaMinijuegoEl.classList.remove("hidden");
+        zonaMinijuegoEl.appendChild(cierreEl);
+    }
+
+    if (info.mensaje) {
+        mensajeEl.textContent = info.mensaje;
+        mensajeEl.classList.remove("hidden");
+    } else {
+        mensajeEl.textContent = "";
+        mensajeEl.classList.add("hidden");
+    }
 
     if (info.fotoUrl) {
         fotoEl.src = info.fotoUrl;
@@ -273,7 +291,7 @@ function pintarModal(dia) {
     badgeEl.textContent = `${icono} ${etiqueta}`;
     tituloEl.textContent = info.titulo || `Día ${dia}`;
 
-    const requiereMinijuego = [4, 7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
+    const requiereMinijuego = DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia);
     if (requiereMinijuego && zonaMinijuegoEl) {
         mensajeEl.classList.add("hidden");
         fotoEl.classList.add("hidden");
@@ -287,6 +305,8 @@ function pintarModal(dia) {
         montarMinijuegoSiCorresponde(dia, zonaMinijuegoEl, (resultado = {}) => {
             minijuegosCompletados.add(dia);
             const res = resultado || {};
+            resultadosMinijuegos.set(dia, res);
+
             const cambios = {};
             const infoActual = { ...(datosDias[dia] || info) };
 
@@ -306,13 +326,13 @@ function pintarModal(dia) {
             const estiloActual = obtenerEstilo(dia, infoActual);
             modalCardEl.className = `modal-card tema-${estiloActual}`;
             badgeEl.textContent = `${ESTILOS[estiloActual].icono} ${ESTILOS[estiloActual].etiqueta}`;
-            revelarContenidoDia(dia, infoActual, estiloActual);
+            revelarContenidoDia(dia, infoActual, estiloActual, res);
             lanzarConfeti();
         });
         return;
     }
 
-    revelarContenidoDia(dia, info, estilo);
+    revelarContenidoDia(dia, info, estilo, resultadosMinijuegos.get(dia));
 }
 
 function abrirDia(dia) {
@@ -321,7 +341,7 @@ function abrirDia(dia) {
     modalEl.classList.remove("hidden");
     lanzarConfeti();
 
-    const esDiaMinijuego = [4, 7, 14, 21].includes(dia) && !minijuegosCompletados.has(dia);
+    const esDiaMinijuego = DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia);
     const info = datosDias[dia] || {};
     if (!esDiaMinijuego && !info.abierto) {
         update(ref(db, `adviento/dias/${dia}`), { abierto: true });
