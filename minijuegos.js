@@ -102,6 +102,7 @@ const MENSAJES_ERROR_JK = [
 
 const VALE_QUIZ_BTS = "Comprar pase pro de bodrio stars";
 const MAX_INTENTOS_QUIZ = 3;
+const VALE_MEMORIA_DIA_7 = "hoy haremos lo que tu quieras bb";
 
 let audioCtx = null;
 
@@ -400,69 +401,129 @@ function renderQuizBTS(contenedor, onGanar) {
 }
 
 function renderMemoria(contenedor, onGanar) {
-    const simbolos = ["💜", "❄️", "⭐", "🎁", "🧸", "🌙"];
-    const mazo = [...simbolos, ...simbolos].sort(() => Math.random() - 0.5);
+    const simbolos = ["❤️", "🐕", "🐈", "💩", "🧑🏻‍❤️‍💋‍👩🏻", "🌙"];
+    const MAX_ERRORES = 3;
+
+    let mazo = [];
     let seleccionadas = [];
     let bloqueado = false;
+    let completado = false;
     let parejas = 0;
+    let intentos = 0;
+    let errores = 0;
 
     contenedor.innerHTML = `
-        <p class="mj-instruccion">Encuentra los 6 pares para desbloquear tu sorpresa.</p>
+        <p class="mj-instruccion">Encuentra todos los pares bb o eres bot?</p>
         <div class="mj-grid-memoria"></div>
-        <p class="mj-estado" id="mj-mem-estado">Pares encontrados: 0 / 6</p>
+        <p class="mj-estado" id="mj-mem-estado"></p>
     `;
 
     const grid = contenedor.querySelector(".mj-grid-memoria");
     const estado = contenedor.querySelector("#mj-mem-estado");
 
-    mazo.forEach((simbolo) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "mj-carta";
-        btn.dataset.simbolo = simbolo;
-        btn.textContent = "✦";
+    function actualizarEstado(textoExtra = "") {
+        if (textoExtra) {
+            estado.textContent = `${textoExtra} (${intentos} intentos · Fallos: ${errores}/${MAX_ERRORES})`;
+        } else {
+            estado.textContent = `Pares: ${parejas} / ${simbolos.length} · Intentos: ${intentos} · Fallos: ${errores}/${MAX_ERRORES}`;
+        }
+    }
 
-        btn.addEventListener("click", () => {
-            if (bloqueado || btn.classList.contains("abierta") || btn.classList.contains("resuelta")) return;
-            btn.classList.add("abierta");
-            btn.textContent = simbolo;
-            sonar("ok");
-            vibrar(15);
-            seleccionadas.push(btn);
+    function crearTablero() {
+        mazo = [...simbolos, ...simbolos].sort(() => Math.random() - 0.5);
+        seleccionadas = [];
+        bloqueado = false;
+        completado = false;
+        parejas = 0;
+        intentos = 0;
+        errores = 0;
+        grid.innerHTML = "";
+        actualizarEstado();
 
-            if (seleccionadas.length === 2) {
-                bloqueado = true;
-                const [a, b] = seleccionadas;
-                if (a.dataset.simbolo === b.dataset.simbolo) {
-                    a.classList.add("resuelta");
-                    b.classList.add("resuelta");
-                    parejas++;
-                    estado.textContent = `Pares encontrados: ${parejas} / 6`;
-                    seleccionadas = [];
-                    bloqueado = false;
+        mazo.forEach((simbolo) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "mj-carta";
+            btn.dataset.simbolo = simbolo;
+            btn.textContent = "✦";
 
-                    if (parejas === simbolos.length) {
-                        sonar("win");
-                        vibrar([30, 40, 60]);
-                        estado.textContent = "¡Completado! Abriendo tu sorpresa...";
-                        setTimeout(onGanar, 550);
-                    }
-                } else {
-                    sonar("error");
-                    setTimeout(() => {
+            btn.addEventListener("click", () => {
+                if (
+                    completado ||
+                    bloqueado ||
+                    btn.classList.contains("abierta") ||
+                    btn.classList.contains("resuelta")
+                ) {
+                    return;
+                }
+
+                btn.classList.add("abierta");
+                btn.textContent = simbolo;
+                sonar("ok");
+                vibrar(15);
+                seleccionadas.push(btn);
+
+                if (seleccionadas.length === 2) {
+                    bloqueado = true;
+                    intentos++;
+                    const [a, b] = seleccionadas;
+
+                    if (a.dataset.simbolo === b.dataset.simbolo) {
                         a.classList.remove("abierta");
                         b.classList.remove("abierta");
-                        a.textContent = "✦";
-                        b.textContent = "✦";
+                        a.classList.add("resuelta");
+                        b.classList.add("resuelta");
+                        parejas++;
                         seleccionadas = [];
                         bloqueado = false;
-                    }, 620);
-                }
-            }
-        });
 
-        grid.appendChild(btn);
-    });
+                        if (parejas === simbolos.length) {
+                            completado = true;
+                            sonar("win");
+                            vibrar([30, 40, 60]);
+                            actualizarEstado("Muy bien amor, ten tu sorpresa 🥰");
+                            setTimeout(() => {
+                                if (contenedor.isConnected) {
+                                    onGanar({ ganoVale: true, valeTexto: VALE_MEMORIA_DIA_7 });
+                                }
+                            }, 650);
+                        } else {
+                            actualizarEstado();
+                        }
+                    } else {
+                        errores++;
+                        sonar("error");
+
+                        if (errores >= MAX_ERRORES) {
+                            bloqueado = true;
+                            vibrar([40, 30, 40]);
+                            estado.textContent = "3 fallos amor 🙄 se reinicia y cambian las posiciones";
+                            setTimeout(() => {
+                                if (!contenedor.isConnected) return;
+                                crearTablero();
+                            }, 850);
+                        } else {
+                            actualizarEstado("Muy mal bb");
+                            setTimeout(() => {
+                                if (!contenedor.isConnected) return;
+                                a.classList.remove("abierta");
+                                b.classList.remove("abierta");
+                                a.textContent = "✦";
+                                b.textContent = "✦";
+                                seleccionadas = [];
+                                bloqueado = false;
+                                actualizarEstado();
+                            }, 620);
+                        }
+                    }
+                }
+            });
+
+            grid.appendChild(btn);
+        });
+    }
+
+    crearTablero();
 }
 
 function renderEstrellitas(contenedor, onGanar) {
