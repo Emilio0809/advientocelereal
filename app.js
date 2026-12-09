@@ -64,7 +64,7 @@ const ESTILOS_POR_DIA = {
     5: "amor",
     6: "carta",
     7: "especial",
-    8: "musica",
+    8: "carta",
     9: "foto",
     10: "carta",
     11: "vale",
