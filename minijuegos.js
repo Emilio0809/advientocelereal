@@ -2,9 +2,11 @@ const MINIJUEGOS_POR_DIA = {
     4: "quiz_bts",
     5: "cinco_cosas",
     7: "memoria",
+    10: "tetris",
     14: "estrellitas",
     21: "rasca"
 };
+const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
 
 const CINCO_COSAS_DIA_5 = [
     {
@@ -81,6 +83,393 @@ const PREGUNTAS_BTS = [
         correcta: 1
     }
 ];
+
+function renderBlockBlast(contenedor, onCompletar) {
+    const TAM = 8;
+    const META_PUNTOS = 2500;
+
+    const FORMAS = [
+        { shape: [[1]], color: "#fde68a" },
+        { shape: [[1, 1]], color: "#38bdf8" },
+        { shape: [[1], [1]], color: "#38bdf8" },
+        { shape: [[1, 1, 1]], color: "#a855f7" },
+        { shape: [[1], [1], [1]], color: "#a855f7" },
+        { shape: [[1, 1, 1, 1]], color: "#818cf8" },
+        { shape: [[1], [1], [1], [1]], color: "#818cf8" },
+        { shape: [[1, 1], [1, 1]], color: "#34d399" },
+        { shape: [[1, 1, 1], [1, 1, 1], [1, 1, 1]], color: "#f472b6" },
+        { shape: [[1, 1, 0], [0, 1, 1]], color: "#fb7185" },
+        { shape: [[0, 1, 1], [1, 1, 0]], color: "#60a5fa" },
+        { shape: [[1, 1, 1], [0, 1, 0]], color: "#c084fc" },
+        { shape: [[1, 0, 0], [1, 1, 1]], color: "#fb923c" },
+        { shape: [[0, 0, 1], [1, 1, 1]], color: "#38bdf8" },
+        { shape: [[1, 1], [1, 0], [1, 0]], color: "#a855f7" },
+        { shape: [[1, 1], [0, 1], [0, 1]], color: "#7dd3fc" }
+    ];
+
+    let audioCtx = null;
+    function reproducirSonido(tipo) {
+        try {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            if (!audioCtx) audioCtx = new AudioContextClass();
+            if (audioCtx.state === "suspended") audioCtx.resume();
+
+            const ahora = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (tipo === "select") {
+                osc.type = "sine";
+                osc.frequency.setValueAtTime(520, ahora);
+                osc.frequency.exponentialRampToValueAtTime(680, ahora + 0.06);
+                gain.gain.setValueAtTime(0.08, ahora);
+                gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.065);
+                osc.start(ahora);
+                osc.stop(ahora + 0.07);
+            } else if (tipo === "place") {
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(300, ahora);
+                osc.frequency.exponentialRampToValueAtTime(450, ahora + 0.08);
+                gain.gain.setValueAtTime(0.12, ahora);
+                gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.085);
+                osc.start(ahora);
+                osc.stop(ahora + 0.09);
+            } else if (tipo === "clear") {
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(523.25, ahora);
+                osc.frequency.setValueAtTime(659.25, ahora + 0.07);
+                osc.frequency.setValueAtTime(783.99, ahora + 0.14);
+                gain.gain.setValueAtTime(0.14, ahora);
+                gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.24);
+                osc.start(ahora);
+                osc.stop(ahora + 0.25);
+            } else if (tipo === "error") {
+                osc.type = "sawtooth";
+                osc.frequency.setValueAtTime(190, ahora);
+                osc.frequency.linearRampToValueAtTime(135, ahora + 0.12);
+                gain.gain.setValueAtTime(0.09, ahora);
+                gain.gain.exponentialRampToValueAtTime(0.001, ahora + 0.13);
+                osc.start(ahora);
+                osc.stop(ahora + 0.14);
+            } else if (tipo === "win") {
+                const notas = [523.25, 659.25, 783.99, 1046.5];
+                notas.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.type = "triangle";
+                    o.frequency.setValueAtTime(freq, ahora + idx * 0.09);
+                    g.gain.setValueAtTime(0.14, ahora + idx * 0.09);
+                    g.gain.exponentialRampToValueAtTime(0.001, ahora + idx * 0.09 + 0.22);
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.start(ahora + idx * 0.09);
+                    o.stop(ahora + idx * 0.09 + 0.23);
+                });
+            }
+        } catch {
+            // Ignora errores si el navegador bloquea el audio
+        }
+    }
+
+    function pulsarVibracion(patron) {
+        try {
+            if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+                navigator.vibrate(patron);
+            }
+        } catch {
+            // Ignora si el dispositivo no soporta vibración
+        }
+    }
+
+    let tablero = Array.from({ length: TAM }, () => Array(TAM).fill(null));
+    let bandeja = [null, null, null];
+    let seleccionada = 0;
+    let puntos = 0;
+    let valeGanado = false;
+    let notificado = false;
+    let bloqueadoPorCierre = false;
+
+    contenedor.innerHTML = `
+        <div class="bb-contenedor">
+            <p class="mj-instruccion">Llega a <strong>${META_PUNTOS} puntos</strong> para ganar tu sorpresa 💜</p>
+            <div class="bb-hud">
+                <span>Meta: <strong>${META_PUNTOS} pts</strong></span>
+                <span>Puntos: <strong id="bb-puntos">0</strong></span>
+            </div>
+            <p class="bb-estado-vale hidden" id="bb-estado-vale">¡Vale desbloqueado! Puedes seguir jugando cuando quieras 🥰</p>
+            <div class="bb-escenario">
+                <div class="bb-tablero" id="bb-tablero"></div>
+                <div class="bb-overlay hidden" id="bb-sin-mov">
+                    <p>¡Ya no caben más piezas bb!</p>
+                    <button type="button" class="bb-btn-reiniciar" id="bb-reintentar">Volver a jugar</button>
+                </div>
+            </div>
+            <div class="bb-bandeja" id="bb-bandeja"></div>
+            <div class="bb-acciones-extra">
+                <button type="button" class="bb-btn-secundario" id="bb-jugar-otra-vez">↻ Jugar de nuevo</button>
+                <button type="button" class="bb-btn-descargar" id="bb-descargar-foto">⬇ Descargar foto</button>
+            </div>
+        </div>
+    `;
+
+    const tableroEl = contenedor.querySelector("#bb-tablero");
+    const bandejaEl = contenedor.querySelector("#bb-bandeja");
+    const puntosEl = contenedor.querySelector("#bb-puntos");
+    const estadoValeEl = contenedor.querySelector("#bb-estado-vale");
+    const overlayEl = contenedor.querySelector("#bb-sin-mov");
+    const btnReintentar = contenedor.querySelector("#bb-reintentar");
+    const btnJugarOtraVez = contenedor.querySelector("#bb-jugar-otra-vez");
+    const btnDescargar = contenedor.querySelector("#bb-descargar-foto");
+
+    function piezaAleatoria() {
+        const base = FORMAS[Math.floor(Math.random() * FORMAS.length)];
+        return {
+            shape: base.shape.map((fila) => [...fila]),
+            color: base.color
+        };
+    }
+
+    function rellenarBandejaSiVacia() {
+        if (bandeja.every((p) => p === null)) {
+            bandeja = [piezaAleatoria(), piezaAleatoria(), piezaAleatoria()];
+            seleccionada = 0;
+        } else if (bandeja[seleccionada] === null) {
+            const idxLibre = bandeja.findIndex((p) => p !== null);
+            seleccionada = idxLibre !== -1 ? idxLibre : 0;
+        }
+    }
+
+    function puedeColocar(pieza, filaInicio, colInicio) {
+        if (!pieza) return false;
+        const alto = pieza.shape.length;
+        const ancho = pieza.shape[0].length;
+        if (filaInicio < 0 || colInicio < 0 || filaInicio + alto > TAM || colInicio + ancho > TAM) {
+            return false;
+        }
+        for (let r = 0; r < alto; r++) {
+            for (let c = 0; c < ancho; c++) {
+                if (pieza.shape[r][c] && tablero[filaInicio + r][colInicio + c] !== null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    function hayAlgunMovimiento() {
+        for (const pieza of bandeja) {
+            if (!pieza) continue;
+            for (let r = 0; r < TAM; r++) {
+                for (let c = 0; c < TAM; c++) {
+                    if (puedeColocar(pieza, r, c)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function limpiarLineasCompletas() {
+        const filasLlenas = [];
+        const colsLlenas = [];
+
+        for (let r = 0; r < TAM; r++) {
+            if (tablero[r].every((celda) => celda !== null)) filasLlenas.push(r);
+        }
+        for (let c = 0; c < TAM; c++) {
+            let llena = true;
+            for (let r = 0; r < TAM; r++) {
+                if (tablero[r][c] === null) {
+                    llena = false;
+                    break;
+                }
+            }
+            if (llena) colsLlenas.push(c);
+        }
+
+        const totalLimpiadas = filasLlenas.length + colsLlenas.length;
+        if (totalLimpiadas === 0) return 0;
+
+        for (const r of filasLlenas) {
+            for (let c = 0; c < TAM; c++) tablero[r][c] = null;
+        }
+        for (const c of colsLlenas) {
+            for (let r = 0; r < TAM; r++) tablero[r][c] = null;
+        }
+
+        const bonoCombo = totalLimpiadas >= 2 ? (totalLimpiadas - 1) * 80 : 0;
+        puntos += totalLimpiadas * 120 + bonoCombo;
+        return totalLimpiadas;
+    }
+
+    function revisarMetaPuntos() {
+        puntosEl.textContent = puntos;
+
+        if (puntos >= META_PUNTOS && !valeGanado) {
+            valeGanado = true;
+            estadoValeEl.classList.remove("hidden");
+            reproducirSonido("win");
+            pulsarVibracion([45, 50, 80]);
+
+            if (!notificado && typeof onCompletar === "function") {
+                notificado = true;
+                setTimeout(() => {
+                    if (contenedor.isConnected && !bloqueadoPorCierre) {
+                        onCompletar({ ganoVale: true, valeTexto: VALE_BLOCK_BLAST_DIA_10 });
+                    }
+                }, 700);
+            }
+        }
+    }
+
+    function colocarEn(fila, col) {
+        if (bloqueadoPorCierre) return;
+        const pieza = bandeja[seleccionada];
+        if (!puedeColocar(pieza, fila, col)) {
+            reproducirSonido("error");
+            pulsarVibracion(30);
+            return;
+        }
+
+        let celdasPuestas = 0;
+        for (let r = 0; r < pieza.shape.length; r++) {
+            for (let c = 0; c < pieza.shape[r].length; c++) {
+                if (pieza.shape[r][c]) {
+                    tablero[fila + r][col + c] = pieza.color;
+                    celdasPuestas++;
+                }
+            }
+        }
+
+        puntos += celdasPuestas * 10;
+        const limpiadas = limpiarLineasCompletas();
+        if (limpiadas > 0) {
+            reproducirSonido("clear");
+            pulsarVibracion(40);
+        } else {
+            reproducirSonido("place");
+            pulsarVibracion(15);
+        }
+
+        revisarMetaPuntos();
+
+        bandeja[seleccionada] = null;
+        rellenarBandejaSiVacia();
+        dibujar();
+
+        if (!hayAlgunMovimiento()) {
+            reproducirSonido("error");
+            overlayEl.classList.remove("hidden");
+        }
+    }
+
+    function dibujar() {
+        tableroEl.innerHTML = "";
+        for (let r = 0; r < TAM; r++) {
+            for (let c = 0; c < TAM; c++) {
+                const celda = document.createElement("button");
+                celda.type = "button";
+                celda.className = "bb-celda";
+                celda.style.setProperty("--row", r);
+                celda.style.setProperty("--col", c);
+
+                const color = tablero[r][c];
+                if (color) {
+                    celda.classList.add("ocupada");
+                    celda.style.setProperty("--bloque-color", color);
+                }
+
+                celda.addEventListener("click", () => colocarEn(r, c));
+                tableroEl.appendChild(celda);
+            }
+        }
+
+        bandejaEl.innerHTML = "";
+        bandeja.forEach((pieza, idx) => {
+            const slot = document.createElement("button");
+            slot.type = "button";
+            slot.className = "bb-slot";
+            if (!pieza) {
+                slot.classList.add("vacio");
+                slot.disabled = true;
+            } else {
+                if (idx === seleccionada) slot.classList.add("activa");
+                const mini = document.createElement("div");
+                mini.className = "bb-mini-grid";
+                mini.style.gridTemplateColumns = `repeat(${pieza.shape[0].length}, 14px)`;
+                pieza.shape.forEach((fila) => {
+                    fila.forEach((val) => {
+                        const bloque = document.createElement("span");
+                        bloque.className = val ? "bb-mini-bloque lleno" : "bb-mini-bloque";
+                        if (val) bloque.style.backgroundColor = pieza.color;
+                        mini.appendChild(bloque);
+                    });
+                });
+                slot.appendChild(mini);
+                slot.addEventListener("click", () => {
+                    seleccionada = idx;
+                    reproducirSonido("select");
+                    dibujar();
+                });
+            }
+            bandejaEl.appendChild(slot);
+        });
+    }
+
+    function reiniciarPartida() {
+        tablero = Array.from({ length: TAM }, () => Array(TAM).fill(null));
+        bandeja = [piezaAleatoria(), piezaAleatoria(), piezaAleatoria()];
+        seleccionada = 0;
+        puntos = 0;
+        puntosEl.textContent = "0";
+        overlayEl.classList.add("hidden");
+        dibujar();
+    }
+
+    if (btnDescargar) {
+        btnDescargar.addEventListener("click", async () => {
+            reproducirSonido("select");
+            try {
+                const resp = await fetch("./jungkook_bg.jpg");
+                const blob = await resp.blob();
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = "celeste-y-jk-dia10.jpg";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            } catch {
+                const a = document.createElement("a");
+                a.href = "./jungkook_bg.jpg";
+                a.download = "celeste-y-jk-dia10.jpg";
+                a.target = "_blank";
+                a.click();
+            }
+        });
+    }
+
+    btnReintentar.addEventListener("click", reiniciarPartida);
+    if (btnJugarOtraVez) {
+        btnJugarOtraVez.addEventListener("click", reiniciarPartida);
+    }
+
+    reiniciarPartida();
+
+    const observer = new MutationObserver(() => {
+        if (!contenedor.isConnected) {
+            bloqueadoPorCierre = true;
+            if (audioCtx && audioCtx.state !== "closed") {
+                audioCtx.close().catch(() => {});
+            }
+            observer.disconnect();
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+}
 
 const MENSAJES_PUNTAJE = {
     0: "no eres army de corazon infiel falsa",
@@ -686,8 +1075,10 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     if (tipo === "quiz_bts") renderQuizBTS(contenedor, onCompletar);
     else if (tipo === "cinco_cosas") renderCincoCosas(contenedor, onCompletar);
     else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
+    else if (tipo === "tetris") renderBlockBlast(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
+    else return false;
 
     return true;
 }
