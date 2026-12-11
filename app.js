@@ -291,7 +291,7 @@ function pintarModal(dia) {
     badgeEl.textContent = `${icono} ${etiqueta}`;
     tituloEl.textContent = info.titulo || `Día ${dia}`;
 
-    const requiereMinijuego = DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia);
+    const requiereMinijuego = DIAS_CON_MINIJUEGO.includes(dia);
     if (requiereMinijuego && zonaMinijuegoEl) {
         mensajeEl.classList.add("hidden");
         fotoEl.classList.add("hidden");
