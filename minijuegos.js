@@ -1075,7 +1075,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     if (tipo === "quiz_bts") renderQuizBTS(contenedor, onCompletar);
     else if (tipo === "cinco_cosas") renderCincoCosas(contenedor, onCompletar);
     else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
-    else if (tipo === "tetris") renderBlockBlast(contenedor, onCompletar);
+    else if (tipo === "blockblast") renderBlockBlast(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
     else return false;
