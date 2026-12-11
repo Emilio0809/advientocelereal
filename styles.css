@@ -21,6 +21,7 @@ html,
 body {
     margin: 0;
     min-height: 100dvh;
+    touch-action: manipulation;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
     color: var(--white);
     background:
@@ -1148,6 +1149,18 @@ body {
     border: 1px solid rgba(125, 211, 252, 0.35);
 }
 
+.bb-estado-vale {
+    margin: 0;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.2);
+    border: 1px solid rgba(110, 231, 183, 0.55);
+    color: #d1fae5;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-align: center;
+}
+
 .bb-escenario {
     position: relative;
     width: 264px;
@@ -1196,20 +1209,33 @@ body {
 
 .bb-acciones-extra {
     display: flex;
+    gap: 8px;
     justify-content: center;
     width: 100%;
     max-width: 280px;
     margin-top: 2px;
 }
 
+.bb-btn-secundario {
+    flex: 1;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(216, 180, 254, 0.5);
+    background: rgba(46, 20, 84, 0.75);
+    color: #f3e8ff;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .bb-btn-descargar {
-    width: 100%;
-    padding: 8px 14px;
+    flex: 1;
+    padding: 8px 10px;
     border-radius: 12px;
     border: 1px solid rgba(186, 230, 253, 0.45);
     background: rgba(15, 36, 64, 0.85);
     color: #f0f9ff;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 700;
     cursor: pointer;
     transition: transform 0.15s ease, background 0.2s ease;
@@ -1299,6 +1325,48 @@ body {
     border: 1px solid rgba(255, 255, 255, 0.6);
 }
 
+/* ===== MINIJUEGO PIANO TILES (HOUSE OF CARDS) ===== */
+.pt-contenedor {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.pt-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    max-width: 310px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #f0f9ff;
+    background: rgba(13, 39, 68, 0.78);
+    padding: 6px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(192, 132, 252, 0.4);
+}
+
+.pt-barra-wrap {
+    width: 100%;
+    max-width: 310px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+}
+
+.pt-barra-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+    transition: width 0.12s linear;
+}
+
 .pt-logro-banner {
     margin: 0;
     padding: 5px 12px;
@@ -1311,12 +1379,179 @@ body {
     text-align: center;
 }
 
+.pt-escenario {
+    position: relative;
+    width: 100%;
+    max-width: 310px;
+    height: 380px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid rgba(192, 132, 252, 0.65);
+    background: linear-gradient(180deg, #091326 0%, #150e2e 65%, #23113f 100%);
+    box-shadow: 0 14px 30px rgba(2, 8, 20, 0.65), 0 0 20px rgba(168, 85, 247, 0.25);
+    touch-action: none;
+}
+
+.pt-carriles {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    z-index: 2;
+}
+
+.pt-carril {
+    position: relative;
+    border-right: 1px solid rgba(186, 230, 253, 0.14);
+    cursor: pointer;
+    transition: background 0.08s ease;
+    touch-action: none;
+}
+
+.pt-carril:last-child {
+    border-right: none;
+}
+
+.pt-carril.activo {
+    background: linear-gradient(180deg, rgba(192, 132, 252, 0.05), rgba(56, 189, 248, 0.34));
+}
+
+.pt-carril.error {
+    background: rgba(244, 63, 94, 0.32);
+}
+
+.pt-tecla-hint {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: rgba(224, 242, 254, 0.45);
+    pointer-events: none;
+}
+
+.pt-linea-hit {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 82%;
+    height: 4px;
+    background: linear-gradient(90deg, #38bdf8, #e9d5ff, #38bdf8);
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.9);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pt-capa-notas {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.pt-tecla {
+    position: absolute;
+    top: 0;
+    width: calc(25% - 8px);
+    margin-left: 4px;
+    height: 74px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #c084fc 0%, #6d28d9 60%, #3b0764 100%);
+    border: 1.5px solid rgba(243, 232, 255, 0.85);
+    box-shadow: 0 6px 14px rgba(168, 85, 247, 0.55), inset 0 2px 5px rgba(255, 255, 255, 0.4);
+    will-change: transform;
+}
+
+.pt-tecla.carril-1,
+.pt-tecla.carril-2 {
+    background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 60%, #0c4a6e 100%);
+    box-shadow: 0 6px 14px rgba(56, 189, 248, 0.55), inset 0 2px 5px rgba(255, 255, 255, 0.4);
+}
+
+.pt-tecla.acertada {
+    opacity: 0;
+    filter: brightness(1.8);
+    transition: opacity 0.12s ease;
+}
+
+.pt-feedback {
+    position: absolute;
+    top: 16%;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 900;
+    z-index: 4;
+    pointer-events: none;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.pt-feedback.perfecto {
+    color: #fef08a;
+    background: rgba(168, 85, 247, 0.55);
+}
+
+.pt-feedback.bien {
+    color: #bae6fd;
+    background: rgba(2, 132, 199, 0.5);
+}
+
+.pt-feedback.mal {
+    color: #fecdd3;
+    background: rgba(225, 29, 72, 0.65);
+}
+
+.pt-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: rgba(9, 17, 34, 0.88);
+    backdrop-filter: blur(5px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 18px;
+    text-align: center;
+    color: #f8fafc;
+}
+
+.pt-overlay-titulo {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 800;
+}
+
+.pt-overlay-sub {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.35;
+}
+
 .pt-overlay-botones {
     display: flex;
     flex-direction: column;
     gap: 8px;
     width: 100%;
     max-width: 220px;
+}
+
+.pt-btn-jugar {
+    margin-top: 4px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #a855f7, #38bdf8);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 0.9rem;
+    cursor: pointer;
+    box-shadow: 0 6px 16px rgba(168, 85, 247, 0.45);
 }
 
 .pt-btn-terminar {
