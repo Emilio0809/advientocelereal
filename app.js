@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { montarMinijuegoSiCorresponde } from "./minijuegos.js?v=11";
+import { montarMinijuegoSiCorresponde } from "./minijuegos.js?v=13";
 
 // Cambia a 4, 5, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
@@ -237,7 +237,11 @@ function limpiarZonaMinijuego() {
 function revelarContenidoDia(dia, info, estilo, extra = {}) {
     limpiarZonaMinijuego();
 
-    const cierre = extra?.cierreDia5 || (dia === 5 ? "ahora dime tu que es lo que mas te gusta de mi amor" : "");
+    const cierre =
+        extra?.cierreDia5 ||
+        extra?.cierreDia11 ||
+        (dia === 5 ? "ahora dime tu que es lo que mas te gusta de mi amor" : dia === 11 ? "Muy bien amor 🥰" : "");
+
     if (cierre && zonaMinijuegoEl) {
         const cierreEl = document.createElement("p");
         cierreEl.className = "d5-cierre-msg";
@@ -278,14 +282,14 @@ function revelarContenidoDia(dia, info, estilo, extra = {}) {
         zonaValeEl.classList.add("hidden");
     }
 
-    if (dia === 10 && zonaMinijuegoEl) {
+    if ((dia === 10 || dia === 11) && zonaMinijuegoEl) {
         const btnRejugar = document.createElement("button");
         btnRejugar.type = "button";
         btnRejugar.className = "mj-btn-accion";
-        btnRejugar.textContent = "🎮 Volver a jugar Block Blast";
+        btnRejugar.textContent = dia === 10 ? "🎮 Volver a jugar Block Blast" : "🎹 Volver a jugar Piano Tiles";
         btnRejugar.addEventListener("click", () => {
-            forzarMinijuegoDia = 10;
-            pintarModal(10);
+            forzarMinijuegoDia = dia;
+            pintarModal(dia);
         });
         zonaMinijuegoEl.classList.remove("hidden");
         zonaMinijuegoEl.appendChild(btnRejugar);
@@ -305,10 +309,12 @@ function pintarModal(dia) {
     badgeEl.textContent = `${icono} ${etiqueta}`;
     tituloEl.textContent = info.titulo || `Día ${dia}`;
 
-    const yaGanoDia10 = dia === 10 && Boolean(info.valeTexto);
+    const yaCompletadoConRejugar =
+        (dia === 10 && Boolean(info.valeTexto)) ||
+        (dia === 11 && Boolean(info.abierto));
     const requiereMinijuego =
         forzarMinijuegoDia === dia ||
-        (DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia) && !yaGanoDia10);
+        (DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia) && !yaCompletadoConRejugar);
 
     if (requiereMinijuego && zonaMinijuegoEl) {
         mensajeEl.classList.add("hidden");
