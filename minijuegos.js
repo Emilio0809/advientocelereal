@@ -2,7 +2,7 @@ const MINIJUEGOS_POR_DIA = {
     4: "quiz_bts",
     5: "cinco_cosas",
     7: "memoria",
-    10: "tetris",
+    10: "blockblast",
     14: "estrellitas",
     21: "rasca"
 };
