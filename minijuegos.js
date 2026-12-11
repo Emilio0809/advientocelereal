@@ -1093,19 +1093,16 @@ function renderPianoTiles(contenedor, onCompletar) {
             return c;
         }
 
-        // 0:02 - 0:15: Intro suave de piano
         for (let t = 2.4; t < 15.6; t += 1.64) {
             ultimo = sigCarril(ultimo);
             agregar(t, ultimo);
         }
 
-        // 0:16 - 0:29: Cuerdas dramaticas
         for (let t = 16.0; t < 29.0; t += 0.82) {
             ultimo = sigCarril(ultimo);
             agregar(t, ultimo);
         }
 
-        // 0:29 - 0:54: Verso 1
         let iV1 = 0;
         for (let t = 29.4; t < 54.0; t += 0.62) {
             ultimo = sigCarril(ultimo);
@@ -1117,7 +1114,6 @@ function renderPianoTiles(contenedor, onCompletar) {
             iV1++;
         }
 
-        // 0:54 - 1:15: Pre-coro 1
         let iPre1 = 0;
         for (let t = 54.4; t < 75.0; t += 0.48) {
             ultimo = sigCarril(ultimo);
@@ -1126,7 +1122,6 @@ function renderPianoTiles(contenedor, onCompletar) {
             iPre1++;
         }
 
-        // 1:15 - 1:41: Coro 1
         let iCoro1 = 0;
         for (let t = 75.4; t < 101.0; t += 0.42) {
             ultimo = sigCarril(ultimo);
@@ -1135,13 +1130,11 @@ function renderPianoTiles(contenedor, onCompletar) {
             iCoro1++;
         }
 
-        // 1:42 - 1:56: Pausa "Stay..." y transicion
         for (let t = 103.0; t < 116.0; t += 1.15) {
             ultimo = sigCarril(ultimo);
             agregar(t, ultimo);
         }
 
-        // 1:56 - 2:19: Verso 2
         let iV2 = 0;
         for (let t = 116.5; t < 139.0; t += 0.58) {
             ultimo = sigCarril(ultimo);
@@ -1153,7 +1146,6 @@ function renderPianoTiles(contenedor, onCompletar) {
             iV2++;
         }
 
-        // 2:19 - 2:38: Pre-coro 2
         let iPre2 = 0;
         for (let t = 139.5; t < 158.0; t += 0.46) {
             ultimo = sigCarril(ultimo);
@@ -1162,7 +1154,6 @@ function renderPianoTiles(contenedor, onCompletar) {
             iPre2++;
         }
 
-        // 2:38 - 3:03: Coro 2
         let iCoro2 = 0;
         for (let t = 158.5; t < 183.0; t += 0.40) {
             ultimo = sigCarril(ultimo);
@@ -1171,13 +1162,11 @@ function renderPianoTiles(contenedor, onCompletar) {
             iCoro2++;
         }
 
-        // 3:03 - 3:18: Puente "Slow down... so hard"
         for (let t = 183.8; t < 198.0; t += 0.95) {
             ultimo = sigCarril(ultimo);
             agregar(t, ultimo);
         }
 
-        // 3:18 - cierre: Coro final y outro de cuerdas
         let iFin = 0;
         const finCoro = Math.min(215.0, duracionTotal - 6);
         for (let t = 198.5; t < finCoro; t += 0.42) {
@@ -1196,11 +1185,13 @@ function renderPianoTiles(contenedor, onCompletar) {
 
     const audio = new Audio(AUDIO_SRC);
     audio.preload = "auto";
+    audio.className = "pt-audio-oculto";
 
     let notas = [];
     let jugando = false;
     let reiniciandoBucle = false;
     let logroAlcanzado = false;
+    let limpiado = false;
     let vuelta = 1;
     let rafId = null;
     let puntos = 0;
@@ -1248,6 +1239,8 @@ function renderPianoTiles(contenedor, onCompletar) {
         </div>
     `;
 
+    contenedor.appendChild(audio);
+
     const escenarioEl = contenedor.querySelector("#pt-escenario");
     const capaNotasEl = contenedor.querySelector("#pt-capa-notas");
     const carrilesEls = Array.from(contenedor.querySelectorAll(".pt-carril"));
@@ -1290,17 +1283,44 @@ function renderPianoTiles(contenedor, onCompletar) {
         vidasEl.textContent = "❤️".repeat(Math.max(0, vidas)) + "🖤".repeat(Math.max(0, MAX_VIDAS - vidas));
     }
 
-    function detenerJuego() {
+    function detenerJuego(descargarAudio = false) {
         jugando = false;
         if (rafId) {
             cancelAnimationFrame(rafId);
             rafId = null;
         }
-        audio.pause();
+        clearTimeout(feedbackTimer);
+        try {
+            audio.pause();
+            if (descargarAudio) {
+                audio.currentTime = 0;
+                audio.removeAttribute("src");
+                audio.load();
+            }
+        } catch (_) { }
+    }
+
+    function limpiarTodo() {
+        if (limpiado) return;
+        limpiado = true;
+        detenerJuego(true);
+        window.removeEventListener("keydown", onKeyDown);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        observer.disconnect();
+    }
+
+    function onVisibilityChange() {
+        if (document.hidden && jugando) {
+            detenerJuego(false);
+            overlayTituloEl.textContent = "Pausa ⏸️";
+            overlaySubEl.textContent = "Saliste de la pantalla. Toca continuar para seguir al ritmo.";
+            btnIniciar.textContent = "Continuar";
+            overlayEl.classList.remove("hidden");
+        }
     }
 
     function finalizarYMostrarSorpresa() {
-        detenerJuego();
+        limpiarTodo();
         if (contenedor.isConnected && typeof onCompletar === "function") {
             onCompletar({
                 ganoVale: false,
@@ -1331,7 +1351,7 @@ function renderPianoTiles(contenedor, onCompletar) {
         if (typeof vibrar === "function") vibrar(35);
 
         if (vidas <= 0) {
-            detenerJuego();
+            detenerJuego(false);
             if (logroAlcanzado) {
                 overlayTituloEl.textContent = "¡Muy bien amor! 🥰";
                 overlaySubEl.textContent = `Hiciste ${puntos} pts · Combo máx: x${maxCombo} · Vuelta ${vuelta}`;
@@ -1421,8 +1441,8 @@ function renderPianoTiles(contenedor, onCompletar) {
     }
 
     function bucle() {
-        if (!jugando || !contenedor.isConnected) {
-            detenerJuego();
+        if (!jugando || !contenedor.isConnected || limpiado) {
+            limpiarTodo();
             return;
         }
 
@@ -1431,7 +1451,6 @@ function renderPianoTiles(contenedor, onCompletar) {
         const pct = Math.min((tActual / duracion) * 100, 100);
         progresoEl.style.width = `${pct}%`;
 
-        // Si se acaba la musica, entra en bucle automaticamente
         if ((audio.ended || tActual >= duracion - 0.15) && !reiniciandoBucle) {
             pasarSiguienteVuelta();
             rafId = requestAnimationFrame(bucle);
@@ -1478,26 +1497,36 @@ function renderPianoTiles(contenedor, onCompletar) {
 
     async function iniciarPartida() {
         pausarMusicaFondoWeb();
-        vuelta = 1;
-        reiniciandoBucle = false;
-        capaNotasEl.innerHTML = "";
-        puntos = 0;
-        combo = 0;
-        maxCombo = 0;
-        vidas = MAX_VIDAS;
-        actualizarHUD();
-        progresoEl.style.width = "0%";
+        if (!audio.getAttribute("src")) {
+            audio.src = AUDIO_SRC;
+            audio.load();
+        }
 
-        audio.currentTime = 0;
+        const esReanudar = vidas > 0 && audio.currentTime > 0 && !audio.ended && btnIniciar.textContent === "Continuar";
+        if (!esReanudar) {
+            vuelta = 1;
+            reiniciandoBucle = false;
+            capaNotasEl.innerHTML = "";
+            puntos = 0;
+            combo = 0;
+            maxCombo = 0;
+            vidas = MAX_VIDAS;
+            actualizarHUD();
+            progresoEl.style.width = "0%";
+            audio.currentTime = 0;
+        }
+
         try {
             await audio.play();
-            notas = generarMapaNotas(obtenerDuracion());
+            if (!esReanudar || notas.length === 0) {
+                notas = generarMapaNotas(obtenerDuracion());
+            }
             overlayEl.classList.add("hidden");
             jugando = true;
             rafId = requestAnimationFrame(bucle);
         } catch (err) {
             console.error("Error al cargar house_of_cards.mp3:", err);
-            overlaySubEl.textContent = "No se encontró house_of_cards.mp3 en la carpeta del proyecto.";
+            overlaySubEl.textContent = "No se pudo reproducir house_of_cards.mp3.";
         }
     }
 
@@ -1521,6 +1550,7 @@ function renderPianoTiles(contenedor, onCompletar) {
         }
     }
     window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     btnIniciar.addEventListener("click", iniciarPartida);
     btnVerOverlay.addEventListener("click", finalizarYMostrarSorpresa);
@@ -1528,14 +1558,11 @@ function renderPianoTiles(contenedor, onCompletar) {
 
     const observer = new MutationObserver(() => {
         if (!contenedor.isConnected) {
-            detenerJuego();
-            window.removeEventListener("keydown", onKeyDown);
-            observer.disconnect();
+            limpiarTodo();
         }
     });
     observer.observe(document.body, { childList: true, subtree: true });
 }
-
 export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     const tipo = MINIJUEGOS_POR_DIA[dia];
     if (!tipo || !contenedor) return false;
