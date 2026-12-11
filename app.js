@@ -229,6 +229,13 @@ animarFX();
 function limpiarZonaMinijuego() {
     diaMinijuegoMontado = null;
     if (zonaMinijuegoEl) {
+        zonaMinijuegoEl.querySelectorAll("audio").forEach((el) => {
+            try {
+                el.pause();
+                el.currentTime = 0;
+                el.src = "";
+            } catch (_) { }
+        });
         zonaMinijuegoEl.classList.add("hidden");
         zonaMinijuegoEl.innerHTML = "";
     }
