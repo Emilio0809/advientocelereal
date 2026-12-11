@@ -3,6 +3,7 @@ const MINIJUEGOS_POR_DIA = {
     5: "cinco_cosas",
     7: "memoria",
     10: "blockblast",
+    11: "piano_tiles",
     14: "estrellitas",
     21: "rasca"
 };
@@ -1065,6 +1066,476 @@ function renderRasca(contenedor, onGanar) {
     });
 }
 
+function renderPianoTiles(contenedor, onCompletar) {
+    const AUDIO_SRC = "./house_of_cards.mp3";
+    const META_PUNTOS = 2500;
+    const TIEMPO_CAIDA_BASE = 1.35;
+    const VENTANA_PERFECTO = 0.11;
+    const VENTANA_BIEN = 0.24;
+    const MAX_VIDAS = 5;
+    const TECLAS_PC = ["d", "f", "j", "k"];
+
+    function generarMapaNotas(duracionTotal = 226) {
+        const notas = [];
+        const patronBase = [0, 2, 1, 3, 2, 0, 3, 1, 1, 2, 0, 3, 2, 1, 3, 0];
+        let paso = 0;
+        let ultimo = -1;
+
+        function agregar(t, carril) {
+            if (t >= duracionTotal - 1.5) return;
+            notas.push({ t, carril, estado: "pendiente", el: null });
+        }
+
+        function sigCarril(evitar = -1) {
+            let c = patronBase[paso % patronBase.length];
+            if (c === evitar) c = (c + 1) % 4;
+            paso++;
+            return c;
+        }
+
+        // 0:02 - 0:15: Intro suave de piano
+        for (let t = 2.4; t < 15.6; t += 1.64) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+        }
+
+        // 0:16 - 0:29: Cuerdas dramaticas
+        for (let t = 16.0; t < 29.0; t += 0.82) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+        }
+
+        // 0:29 - 0:54: Verso 1
+        let iV1 = 0;
+        for (let t = 29.4; t < 54.0; t += 0.62) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iV1 % 6 === 4 && t + 0.31 < 54.0) {
+                ultimo = sigCarril(ultimo);
+                agregar(t + 0.31, ultimo);
+            }
+            iV1++;
+        }
+
+        // 0:54 - 1:15: Pre-coro 1
+        let iPre1 = 0;
+        for (let t = 54.4; t < 75.0; t += 0.48) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iPre1 % 8 === 7) agregar(t, (ultimo + 2) % 4);
+            iPre1++;
+        }
+
+        // 1:15 - 1:41: Coro 1
+        let iCoro1 = 0;
+        for (let t = 75.4; t < 101.0; t += 0.42) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iCoro1 % 10 === 0) agregar(t, (ultimo + 2) % 4);
+            iCoro1++;
+        }
+
+        // 1:42 - 1:56: Pausa "Stay..." y transicion
+        for (let t = 103.0; t < 116.0; t += 1.15) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+        }
+
+        // 1:56 - 2:19: Verso 2
+        let iV2 = 0;
+        for (let t = 116.5; t < 139.0; t += 0.58) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iV2 % 6 === 3 && t + 0.29 < 139.0) {
+                ultimo = sigCarril(ultimo);
+                agregar(t + 0.29, ultimo);
+            }
+            iV2++;
+        }
+
+        // 2:19 - 2:38: Pre-coro 2
+        let iPre2 = 0;
+        for (let t = 139.5; t < 158.0; t += 0.46) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iPre2 % 8 === 7) agregar(t, (ultimo + 2) % 4);
+            iPre2++;
+        }
+
+        // 2:38 - 3:03: Coro 2
+        let iCoro2 = 0;
+        for (let t = 158.5; t < 183.0; t += 0.40) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iCoro2 % 8 === 0) agregar(t, (ultimo + 2) % 4);
+            iCoro2++;
+        }
+
+        // 3:03 - 3:18: Puente "Slow down... so hard"
+        for (let t = 183.8; t < 198.0; t += 0.95) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+        }
+
+        // 3:18 - cierre: Coro final y outro de cuerdas
+        let iFin = 0;
+        const finCoro = Math.min(215.0, duracionTotal - 6);
+        for (let t = 198.5; t < finCoro; t += 0.42) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+            if (iFin % 9 === 0) agregar(t, (ultimo + 2) % 4);
+            iFin++;
+        }
+        for (let t = finCoro + 0.8; t < duracionTotal - 2.0; t += 1.05) {
+            ultimo = sigCarril(ultimo);
+            agregar(t, ultimo);
+        }
+
+        return notas.sort((a, b) => a.t - b.t);
+    }
+
+    const audio = new Audio(AUDIO_SRC);
+    audio.preload = "auto";
+
+    let notas = [];
+    let jugando = false;
+    let reiniciandoBucle = false;
+    let logroAlcanzado = false;
+    let vuelta = 1;
+    let rafId = null;
+    let puntos = 0;
+    let combo = 0;
+    let maxCombo = 0;
+    let vidas = MAX_VIDAS;
+    let feedbackTimer = null;
+
+    contenedor.innerHTML = `
+        <div class="pt-contenedor">
+            <p class="mj-instruccion">Toca las teclas al ritmo de <strong>House Of Cards</strong> (meta: ${META_PUNTOS} pts) 💜</p>
+            <div class="pt-hud">
+                <span>Pts: <strong id="pt-puntos">0</strong></span>
+                <span>Combo: <strong id="pt-combo">x0</strong></span>
+                <span id="pt-vuelta">V1</span>
+                <span id="pt-vidas">${"❤️".repeat(MAX_VIDAS)}</span>
+            </div>
+            <div class="pt-barra-wrap">
+                <div class="pt-barra-fill" id="pt-progreso"></div>
+            </div>
+            <p class="pt-logro-banner hidden" id="pt-logro-banner">¡Muy bien amor! 🥰 Sigue jugando o ve tu sorpresa</p>
+
+            <div class="pt-escenario" id="pt-escenario">
+                <div class="pt-carriles" id="pt-carriles">
+                    <div class="pt-carril" data-carril="0"><span class="pt-tecla-hint">D</span></div>
+                    <div class="pt-carril" data-carril="1"><span class="pt-tecla-hint">F</span></div>
+                    <div class="pt-carril" data-carril="2"><span class="pt-tecla-hint">J</span></div>
+                    <div class="pt-carril" data-carril="3"><span class="pt-tecla-hint">K</span></div>
+                </div>
+                <div class="pt-linea-hit"></div>
+                <div class="pt-capa-notas" id="pt-capa-notas"></div>
+                <div class="pt-feedback hidden" id="pt-feedback"></div>
+
+                <div class="pt-overlay" id="pt-overlay">
+                    <p class="pt-overlay-titulo" id="pt-overlay-titulo">🎹 House Of Cards</p>
+                    <p class="pt-overlay-sub" id="pt-overlay-sub">Sube el volumen y toca cada tecla en la línea brillante. Si terminas la canción entra en bucle 🔥</p>
+                    <div class="pt-overlay-botones">
+                        <button type="button" class="pt-btn-jugar" id="pt-btn-iniciar">Empezar canción</button>
+                        <button type="button" class="pt-btn-terminar hidden" id="pt-btn-ver-overlay">Ver sorpresa del Día 11</button>
+                    </div>
+                </div>
+            </div>
+
+            <button type="button" class="pt-btn-terminar hidden" id="pt-btn-ver-sorpresa">Ver sorpresa del Día 11 💜</button>
+        </div>
+    `;
+
+    const escenarioEl = contenedor.querySelector("#pt-escenario");
+    const capaNotasEl = contenedor.querySelector("#pt-capa-notas");
+    const carrilesEls = Array.from(contenedor.querySelectorAll(".pt-carril"));
+    const puntosEl = contenedor.querySelector("#pt-puntos");
+    const comboEl = contenedor.querySelector("#pt-combo");
+    const vueltaEl = contenedor.querySelector("#pt-vuelta");
+    const vidasEl = contenedor.querySelector("#pt-vidas");
+    const progresoEl = contenedor.querySelector("#pt-progreso");
+    const logroBannerEl = contenedor.querySelector("#pt-logro-banner");
+    const feedbackEl = contenedor.querySelector("#pt-feedback");
+    const overlayEl = contenedor.querySelector("#pt-overlay");
+    const overlayTituloEl = contenedor.querySelector("#pt-overlay-titulo");
+    const overlaySubEl = contenedor.querySelector("#pt-overlay-sub");
+    const btnIniciar = contenedor.querySelector("#pt-btn-iniciar");
+    const btnVerOverlay = contenedor.querySelector("#pt-btn-ver-overlay");
+    const btnVerSorpresa = contenedor.querySelector("#pt-btn-ver-sorpresa");
+
+    function obtenerDuracion() {
+        return Number.isFinite(audio.duration) && audio.duration > 10 ? audio.duration : 226;
+    }
+
+    function pausarMusicaFondoWeb() {
+        const bgm = document.getElementById("bgm-player");
+        if (bgm && !bgm.paused) bgm.pause();
+    }
+
+    function mostrarFeedback(texto, clase) {
+        feedbackEl.textContent = texto;
+        feedbackEl.className = `pt-feedback ${clase}`;
+        clearTimeout(feedbackTimer);
+        feedbackTimer = setTimeout(() => {
+            feedbackEl.classList.add("hidden");
+        }, 450);
+    }
+
+    function actualizarHUD() {
+        puntosEl.textContent = puntos;
+        comboEl.textContent = `x${combo}`;
+        vueltaEl.textContent = `V${vuelta}`;
+        vidasEl.textContent = "❤️".repeat(Math.max(0, vidas)) + "🖤".repeat(Math.max(0, MAX_VIDAS - vidas));
+    }
+
+    function detenerJuego() {
+        jugando = false;
+        if (rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+        }
+        audio.pause();
+    }
+
+    function finalizarYMostrarSorpresa() {
+        detenerJuego();
+        if (contenedor.isConnected && typeof onCompletar === "function") {
+            onCompletar({
+                ganoVale: false,
+                cierreDia11: "Muy bien amor 🥰",
+                puntos,
+                maxCombo,
+                vuelta
+            });
+        }
+    }
+
+    function revisarLogro() {
+        if (!logroAlcanzado && puntos >= META_PUNTOS) {
+            logroAlcanzado = true;
+            logroBannerEl.classList.remove("hidden");
+            btnVerSorpresa.classList.remove("hidden");
+            mostrarFeedback("¡MUY BIEN AMOR! 🥰", "perfecto");
+            if (typeof vibrar === "function") vibrar([30, 40, 60]);
+        }
+    }
+
+    function perderVida(motivo = "FALLO 💔") {
+        if (!jugando) return;
+        vidas--;
+        combo = 0;
+        actualizarHUD();
+        mostrarFeedback(motivo, "mal");
+        if (typeof vibrar === "function") vibrar(35);
+
+        if (vidas <= 0) {
+            detenerJuego();
+            if (logroAlcanzado) {
+                overlayTituloEl.textContent = "¡Muy bien amor! 🥰";
+                overlaySubEl.textContent = `Hiciste ${puntos} pts · Combo máx: x${maxCombo} · Vuelta ${vuelta}`;
+                btnIniciar.textContent = "Volver a jugar";
+                btnVerOverlay.classList.remove("hidden");
+            } else {
+                overlayTituloEl.textContent = "¡Se cayó la casa de cartas! 🃏";
+                overlaySubEl.textContent = `Hiciste ${puntos} / ${META_PUNTOS} pts (combo x${maxCombo}). ¡Inténtalo otra vez amor!`;
+                btnIniciar.textContent = "Reintentar";
+                btnVerOverlay.classList.add("hidden");
+            }
+            overlayEl.classList.remove("hidden");
+        }
+    }
+
+    async function pasarSiguienteVuelta() {
+        if (!jugando || reiniciandoBucle) return;
+        reiniciandoBucle = true;
+        vuelta++;
+        capaNotasEl.innerHTML = "";
+        notas = generarMapaNotas(obtenerDuracion());
+        actualizarHUD();
+        mostrarFeedback(`¡VUELTA ${vuelta}! 🔥`, "perfecto");
+
+        try {
+            audio.currentTime = 0;
+            await audio.play();
+        } catch (err) {
+            console.error("Error al reiniciar bucle:", err);
+        } finally {
+            reiniciandoBucle = false;
+        }
+    }
+
+    function tocarCarril(carril) {
+        if (!jugando) return;
+
+        const carrilEl = carrilesEls[carril];
+        if (carrilEl) {
+            carrilEl.classList.add("activo");
+            setTimeout(() => carrilEl.classList.remove("activo"), 110);
+        }
+
+        const tActual = audio.currentTime;
+        let mejorNota = null;
+        let menorDiff = Infinity;
+
+        for (const n of notas) {
+            if (n.estado !== "pendiente" || n.carril !== carril) continue;
+            const diff = Math.abs(n.t - tActual);
+            if (diff < menorDiff) {
+                menorDiff = diff;
+                mejorNota = n;
+            }
+        }
+
+        if (mejorNota && menorDiff <= VENTANA_BIEN) {
+            mejorNota.estado = "acertada";
+            if (mejorNota.el) {
+                mejorNota.el.classList.add("acertada");
+                const elBorrar = mejorNota.el;
+                setTimeout(() => elBorrar.remove(), 140);
+                mejorNota.el = null;
+            }
+
+            combo++;
+            if (combo > maxCombo) maxCombo = combo;
+
+            if (menorDiff <= VENTANA_PERFECTO) {
+                puntos += 100 + Math.min(combo * 5, 100);
+                mostrarFeedback("PERFECTO ✨", "perfecto");
+            } else {
+                puntos += 60 + Math.min(combo * 3, 60);
+                mostrarFeedback("BIEN 💜", "bien");
+            }
+
+            if (typeof vibrar === "function") vibrar(12);
+            actualizarHUD();
+            revisarLogro();
+        } else if (tActual > 1.8) {
+            if (carrilEl) {
+                carrilEl.classList.add("error");
+                setTimeout(() => carrilEl.classList.remove("error"), 180);
+            }
+            perderVida("UPS 💔");
+        }
+    }
+
+    function bucle() {
+        if (!jugando || !contenedor.isConnected) {
+            detenerJuego();
+            return;
+        }
+
+        const duracion = obtenerDuracion();
+        const tActual = audio.currentTime;
+        const pct = Math.min((tActual / duracion) * 100, 100);
+        progresoEl.style.width = `${pct}%`;
+
+        // Si se acaba la musica, entra en bucle automaticamente
+        if ((audio.ended || tActual >= duracion - 0.15) && !reiniciandoBucle) {
+            pasarSiguienteVuelta();
+            rafId = requestAnimationFrame(bucle);
+            return;
+        }
+
+        const tiempoCaida = Math.max(0.92, TIEMPO_CAIDA_BASE - (vuelta - 1) * 0.08);
+        const altoEscenario = escenarioEl.clientHeight || 380;
+        const hitY = altoEscenario * 0.82;
+        const altoTecla = 74;
+
+        for (const n of notas) {
+            if (n.estado !== "pendiente") continue;
+
+            const falta = n.t - tActual;
+
+            if (!n.el && falta <= tiempoCaida && falta > -VENTANA_BIEN) {
+                const el = document.createElement("div");
+                el.className = `pt-tecla carril-${n.carril}`;
+                el.style.left = `${n.carril * 25}%`;
+                capaNotasEl.appendChild(el);
+                n.el = el;
+            }
+
+            if (n.el) {
+                const progresoCaida = 1 - falta / tiempoCaida;
+                const y = progresoCaida * hitY - altoTecla * 0.5;
+                n.el.style.transform = `translate3d(0, ${y}px, 0)`;
+            }
+
+            if (falta < -VENTANA_BIEN) {
+                n.estado = "fallada";
+                if (n.el) {
+                    n.el.remove();
+                    n.el = null;
+                }
+                perderVida("SE ESCAPÓ 💔");
+                if (!jugando) return;
+            }
+        }
+
+        rafId = requestAnimationFrame(bucle);
+    }
+
+    async function iniciarPartida() {
+        pausarMusicaFondoWeb();
+        vuelta = 1;
+        reiniciandoBucle = false;
+        capaNotasEl.innerHTML = "";
+        puntos = 0;
+        combo = 0;
+        maxCombo = 0;
+        vidas = MAX_VIDAS;
+        actualizarHUD();
+        progresoEl.style.width = "0%";
+
+        audio.currentTime = 0;
+        try {
+            await audio.play();
+            notas = generarMapaNotas(obtenerDuracion());
+            overlayEl.classList.add("hidden");
+            jugando = true;
+            rafId = requestAnimationFrame(bucle);
+        } catch (err) {
+            console.error("Error al cargar house_of_cards.mp3:", err);
+            overlaySubEl.textContent = "No se encontró house_of_cards.mp3 en la carpeta del proyecto.";
+        }
+    }
+
+    audio.addEventListener("ended", () => {
+        if (jugando) pasarSiguienteVuelta();
+    });
+
+    carrilesEls.forEach((el) => {
+        el.addEventListener("pointerdown", (e) => {
+            e.preventDefault();
+            tocarCarril(Number(el.dataset.carril));
+        });
+    });
+
+    function onKeyDown(e) {
+        if (!jugando || e.repeat) return;
+        const idx = TECLAS_PC.indexOf(e.key.toLowerCase());
+        if (idx !== -1) {
+            e.preventDefault();
+            tocarCarril(idx);
+        }
+    }
+    window.addEventListener("keydown", onKeyDown);
+
+    btnIniciar.addEventListener("click", iniciarPartida);
+    btnVerOverlay.addEventListener("click", finalizarYMostrarSorpresa);
+    btnVerSorpresa.addEventListener("click", finalizarYMostrarSorpresa);
+
+    const observer = new MutationObserver(() => {
+        if (!contenedor.isConnected) {
+            detenerJuego();
+            window.removeEventListener("keydown", onKeyDown);
+            observer.disconnect();
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+}
+
 export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     const tipo = MINIJUEGOS_POR_DIA[dia];
     if (!tipo || !contenedor) return false;
@@ -1076,6 +1547,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     else if (tipo === "cinco_cosas") renderCincoCosas(contenedor, onCompletar);
     else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
     else if (tipo === "blockblast") renderBlockBlast(contenedor, onCompletar);
+    else if (tipo === "piano_tiles") renderPianoTiles(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
     else return false;

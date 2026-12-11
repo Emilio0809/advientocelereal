@@ -44,7 +44,7 @@ const zonaValeEl = document.getElementById("zona-vale");
 const valeTextoEl = document.getElementById("vale-texto");
 const btnCanjearEl = document.getElementById("btn-canjear");
 
-const DIAS_CON_MINIJUEGO = [4, 5, 7, 10, 14, 21];
+const DIAS_CON_MINIJUEGO = [4, 5, 7, 10, 11, 14, 21];
 
 const ESTILOS = {
     carta: { icono: "✉️", etiqueta: "Carta del día" },
@@ -67,7 +67,7 @@ const ESTILOS_POR_DIA = {
     8: "carta",
     9: "foto",
     10: "especial",
-    11: "vale",
+    11: "musica",
     12: "foto",
     13: "musica",
     14: "especial",
