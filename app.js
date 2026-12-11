@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { montarMinijuegoSiCorresponde } from "./minijuegos.js";
+import { montarMinijuegoSiCorresponde } from "./minijuegos.js?v=10";
 
 // Cambia a 4, 5, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
@@ -89,6 +89,7 @@ let toastTimer = null;
 const minijuegosCompletados = new Set();
 const resultadosMinijuegos = new Map();
 let diaMinijuegoMontado = null;
+let forzarMinijuegoDia = null;
 
 function actualizarContador() {
     if (!contadorBox) return;
@@ -276,6 +277,19 @@ function revelarContenidoDia(dia, info, estilo, extra = {}) {
     } else {
         zonaValeEl.classList.add("hidden");
     }
+
+    if (dia === 10 && zonaMinijuegoEl) {
+        const btnRejugar = document.createElement("button");
+        btnRejugar.type = "button";
+        btnRejugar.className = "mj-btn-accion";
+        btnRejugar.textContent = "🎮 Volver a jugar Block Blast";
+        btnRejugar.addEventListener("click", () => {
+            forzarMinijuegoDia = 10;
+            pintarModal(10);
+        });
+        zonaMinijuegoEl.classList.remove("hidden");
+        zonaMinijuegoEl.appendChild(btnRejugar);
+    }
 }
 
 function pintarModal(dia) {
@@ -291,7 +305,11 @@ function pintarModal(dia) {
     badgeEl.textContent = `${icono} ${etiqueta}`;
     tituloEl.textContent = info.titulo || `Día ${dia}`;
 
-    const requiereMinijuego = DIAS_CON_MINIJUEGO.includes(dia);
+    const yaGanoDia10 = dia === 10 && Boolean(info.valeTexto);
+    const requiereMinijuego =
+        forzarMinijuegoDia === dia ||
+        (DIAS_CON_MINIJUEGO.includes(dia) && !minijuegosCompletados.has(dia) && !yaGanoDia10);
+
     if (requiereMinijuego && zonaMinijuegoEl) {
         mensajeEl.classList.add("hidden");
         fotoEl.classList.add("hidden");
@@ -303,6 +321,7 @@ function pintarModal(dia) {
         diaMinijuegoMontado = dia;
 
         montarMinijuegoSiCorresponde(dia, zonaMinijuegoEl, (resultado = {}) => {
+            forzarMinijuegoDia = null;
             minijuegosCompletados.add(dia);
             const res = resultado || {};
             resultadosMinijuegos.set(dia, res);
@@ -349,6 +368,7 @@ function abrirDia(dia) {
 }
 
 function cerrarModal() {
+    forzarMinijuegoDia = null;
     limpiarZonaMinijuego();
     modalEl.classList.add("hidden");
     diaSeleccionado = null;
