@@ -4,7 +4,7 @@ const MINIJUEGOS_POR_DIA = {
     7: "memoria",
     10: "blockblast",
     11: "piano_tiles",
-    14: "estrellitas",
+    14: "tic_tac_toe",
     21: "rasca"
 };
 const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
@@ -1563,6 +1563,315 @@ function renderPianoTiles(contenedor, onCompletar) {
     });
     observer.observe(document.body, { childList: true, subtree: true });
 }
+
+function renderTicTacToe(contenedor, onCompletar) {
+    const JUGADOR = "💜";
+    const BOT = "💩";
+    const LINEAS_GANADORAS = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+
+    const NIVELES = [
+        { id: "facil", nombre: "bot" },
+        { id: "medio", nombre: "nivel Emilio" },
+        { id: "dificil", nombre: "nunca ganaras bb" }
+    ];
+
+    let nivelActual = "facil";
+    let tablero = Array(9).fill("");
+    let turnoBot = false;
+    let terminada = false;
+    let botTimer = null;
+    let sorpresaDesbloqueada = false;
+    let marcador = { jugador: 0, empates: 0, bot: 0 };
+
+    contenedor.innerHTML = `
+        <div class="ttt-contenedor">
+            <p class="mj-instruccion">Tú eres <strong>${JUGADOR}</strong> y el rival es <strong>${BOT}</strong>. ¡Gana una partida (o empata en difícil) para abrir tu sorpresa!</p>
+
+            <div class="ttt-niveles" id="ttt-niveles">
+                ${NIVELES.map((n) => `
+                    <button type="button" class="ttt-nivel-btn ${n.id === nivelActual ? "activo" : ""}" data-nivel="${n.id}">
+                        ${n.nombre}
+                    </button>
+                `).join("")}
+            </div>
+
+            <div class="ttt-hud">
+                <span>${JUGADOR} Tú: <strong id="ttt-pts-j">0</strong></span>
+                <span>Empate: <strong id="ttt-pts-e">0</strong></span>
+                <span>${BOT} Bot: <strong id="ttt-pts-b">0</strong></span>
+            </div>
+
+            <div class="ttt-tablero" id="ttt-tablero"></div>
+
+            <p class="ttt-estado" id="ttt-estado">Tu turno amor ${JUGADOR}</p>
+
+            <div class="ttt-acciones">
+                <button type="button" class="ttt-btn-sec" id="ttt-reiniciar">↻ Nueva partida</button>
+                <button type="button" class="mj-btn-accion hidden" id="ttt-ver-sorpresa">Ver sorpresa del Día 14 💜</button>
+            </div>
+        </div>
+    `;
+
+    const nivelesEl = contenedor.querySelector("#ttt-niveles");
+    const tableroEl = contenedor.querySelector("#ttt-tablero");
+    const estadoEl = contenedor.querySelector("#ttt-estado");
+    const ptsJEl = contenedor.querySelector("#ttt-pts-j");
+    const ptsEEl = contenedor.querySelector("#ttt-pts-e");
+    const ptsBEl = contenedor.querySelector("#ttt-pts-b");
+    const btnReiniciar = contenedor.querySelector("#ttt-reiniciar");
+    const btnSorpresa = contenedor.querySelector("#ttt-ver-sorpresa");
+
+    function obtenerGanador(board) {
+        for (const linea of LINEAS_GANADORAS) {
+            const [a, b, c] = linea;
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                return { ganador: board[a], linea };
+            }
+        }
+        if (board.every((celda) => celda !== "")) {
+            return { ganador: "empate", linea: [] };
+        }
+        return null;
+    }
+
+    function celdasLibres(board) {
+        const libres = [];
+        for (let i = 0; i < 9; i++) {
+            if (!board[i]) libres.push(i);
+        }
+        return libres;
+    }
+
+    function buscarJugadaInmediata(board, simbolo) {
+        for (const i of celdasLibres(board)) {
+            board[i] = simbolo;
+            const res = obtenerGanador(board);
+            board[i] = "";
+            if (res && res.ganador === simbolo) return i;
+        }
+        return -1;
+    }
+
+    function minimax(board, profundidad, esMax) {
+        const res = obtenerGanador(board);
+        if (res) {
+            if (res.ganador === BOT) return 10 - profundidad;
+            if (res.ganador === JUGADOR) return profundidad - 10;
+            return 0;
+        }
+
+        if (esMax) {
+            let mejor = -Infinity;
+            for (const i of celdasLibres(board)) {
+                board[i] = BOT;
+                mejor = Math.max(mejor, minimax(board, profundidad + 1, false));
+                board[i] = "";
+            }
+            return mejor;
+        } else {
+            let mejor = Infinity;
+            for (const i of celdasLibres(board)) {
+                board[i] = JUGADOR;
+                mejor = Math.min(mejor, minimax(board, profundidad + 1, true));
+                board[i] = "";
+            }
+            return mejor;
+        }
+    }
+
+    function elegirMovimientoBot() {
+        const libres = celdasLibres(tablero);
+        if (!libres.length) return -1;
+
+        if (nivelActual === "facil") {
+            if (Math.random() < 0.2) {
+                const ganar = buscarJugadaInmediata(tablero, BOT);
+                if (ganar !== -1) return ganar;
+            }
+            return libres[Math.floor(Math.random() * libres.length)];
+        }
+
+        if (nivelActual === "medio") {
+            if (Math.random() < 0.72) {
+                const ganar = buscarJugadaInmediata(tablero, BOT);
+                if (ganar !== -1) return ganar;
+            }
+            if (Math.random() < 0.65) {
+                const bloquear = buscarJugadaInmediata(tablero, JUGADOR);
+                if (bloquear !== -1) return bloquear;
+            }
+            if (!tablero[4] && Math.random() < 0.6) return 4;
+            return libres[Math.floor(Math.random() * libres.length)];
+        }
+
+        let mejorPuntaje = -Infinity;
+        let mejoresMovs = [];
+        for (const i of libres) {
+            tablero[i] = BOT;
+            const puntaje = minimax(tablero, 0, false);
+            tablero[i] = "";
+            if (puntaje > mejorPuntaje) {
+                mejorPuntaje = puntaje;
+                mejoresMovs = [i];
+            } else if (puntaje === mejorPuntaje) {
+                mejoresMovs.push(i);
+            }
+        }
+        return mejoresMovs[Math.floor(Math.random() * mejoresMovs.length)];
+    }
+
+    function actualizarMarcador() {
+        ptsJEl.textContent = marcador.jugador;
+        ptsEEl.textContent = marcador.empates;
+        ptsBEl.textContent = marcador.bot;
+    }
+
+    function habilitarSorpresa() {
+        if (!sorpresaDesbloqueada) {
+            sorpresaDesbloqueada = true;
+            btnSorpresa.classList.remove("hidden");
+        }
+    }
+
+    function dibujarTablero(lineaGanadora = []) {
+        tableroEl.innerHTML = "";
+        tablero.forEach((val, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ttt-celda";
+            if (val === JUGADOR) btn.classList.add("jugador");
+            if (val === BOT) btn.classList.add("bot");
+            if (lineaGanadora.includes(idx)) btn.classList.add("ganadora");
+            btn.textContent = val;
+            btn.disabled = terminada || turnoBot || Boolean(val);
+            btn.addEventListener("click", () => jugarCelda(idx));
+            tableroEl.appendChild(btn);
+        });
+    }
+
+    function cerrarPartida(resultado) {
+        terminada = true;
+        turnoBot = false;
+
+        if (resultado.ganador === JUGADOR) {
+            marcador.jugador++;
+            actualizarMarcador();
+            sonar("win");
+            vibrar([30, 40, 60]);
+            habilitarSorpresa();
+            estadoEl.textContent =
+                nivelActual === "medio"
+                    ? "¡Asooo le ganaste al nivel Emilio! 🥰💜"
+                    : "¡Bien amor, le ganaste al bot! 💜";
+        } else if (resultado.ganador === BOT) {
+            marcador.bot++;
+            actualizarMarcador();
+            sonar("error");
+            vibrar([40, 30, 40]);
+            estadoEl.textContent =
+                nivelActual === "dificil"
+                    ? "Te dije que nunca ganarás bb 💩😂"
+                    : nivelActual === "medio"
+                        ? "Te ganó Emilio en forma de caca 💩🤣"
+                        : "¿Te ganó una caca en fácil amor? 💩😂";
+        } else {
+            marcador.empates++;
+            actualizarMarcador();
+            sonar("ok");
+            vibrar(20);
+            if (nivelActual === "dificil") {
+                habilitarSorpresa();
+                estadoEl.textContent = "¡Empate! Aguantaste bien amor, pero ganarme jamás 😏💜";
+            } else {
+                estadoEl.textContent = "Empate 🤝 ¡Échate otra amor!";
+            }
+        }
+
+        dibujarTablero(resultado.linea);
+    }
+
+    function jugarCelda(idx) {
+        if (terminada || turnoBot || tablero[idx]) return;
+
+        tablero[idx] = JUGADOR;
+        sonar("ok");
+        vibrar(14);
+
+        const resJugador = obtenerGanador(tablero);
+        if (resJugador) {
+            cerrarPartida(resJugador);
+            return;
+        }
+
+        turnoBot = true;
+        estadoEl.textContent = `Pensando jugada ${BOT}...`;
+        dibujarTablero();
+
+        botTimer = setTimeout(() => {
+            if (!contenedor.isConnected || terminada) return;
+            const mov = elegirMovimientoBot();
+            if (mov !== -1) {
+                tablero[mov] = BOT;
+                sonar("ok");
+            }
+            const resBot = obtenerGanador(tablero);
+            if (resBot) {
+                cerrarPartida(resBot);
+                return;
+            }
+            turnoBot = false;
+            estadoEl.textContent = `Tu turno amor ${JUGADOR}`;
+            dibujarTablero();
+        }, 380);
+    }
+
+    function nuevaPartida() {
+        clearTimeout(botTimer);
+        tablero = Array(9).fill("");
+        turnoBot = false;
+        terminada = false;
+        estadoEl.textContent = `Tu turno amor ${JUGADOR}`;
+        dibujarTablero();
+    }
+
+    nivelesEl.addEventListener("click", (e) => {
+        const btn = e.target.closest(".ttt-nivel-btn");
+        if (!btn) return;
+        nivelActual = btn.dataset.nivel;
+        nivelesEl.querySelectorAll(".ttt-nivel-btn").forEach((b) => {
+            b.classList.toggle("activo", b === btn);
+        });
+        sonar("ok");
+        nuevaPartida();
+    });
+
+    btnReiniciar.addEventListener("click", () => {
+        sonar("ok");
+        nuevaPartida();
+    });
+
+    btnSorpresa.addEventListener("click", () => {
+        clearTimeout(botTimer);
+        if (contenedor.isConnected && typeof onCompletar === "function") {
+            onCompletar({ ganoVale: false });
+        }
+    });
+
+    nuevaPartida();
+
+    const observer = new MutationObserver(() => {
+        if (!contenedor.isConnected) {
+            clearTimeout(botTimer);
+            observer.disconnect();
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+}
+
 export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     const tipo = MINIJUEGOS_POR_DIA[dia];
     if (!tipo || !contenedor) return false;
@@ -1575,6 +1884,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     else if (tipo === "memoria") renderMemoria(contenedor, onCompletar);
     else if (tipo === "blockblast") renderBlockBlast(contenedor, onCompletar);
     else if (tipo === "piano_tiles") renderPianoTiles(contenedor, onCompletar);
+    else if (tipo === "tic_tac_toe") renderTicTacToe(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
     else return false;
