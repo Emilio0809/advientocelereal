@@ -1589,7 +1589,7 @@ function renderTicTacToe(contenedor, onCompletar) {
 
     contenedor.innerHTML = `
         <div class="ttt-contenedor">
-            <p class="mj-instruccion">Tú eres <strong>${JUGADOR}</strong> y el rival es <strong>${BOT}</strong>. ¡Gana una partida (o empata en difícil) para abrir tu sorpresa!</p>
+            <p class="mj-instruccion">Tú eres <strong>${JUGADOR}</strong> y el rival es <strong>${BOT}</strong>. Juega para ver la sorpresa mi amor</p>
 
             <div class="ttt-niveles" id="ttt-niveles">
                 ${NIVELES.map((n) => `
