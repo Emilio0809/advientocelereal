@@ -74,7 +74,7 @@ const ESTILOS_POR_DIA = {
     15: "carta",
     16: "vale",
     17: "foto",
-    18: "musica",
+    18: "vale",
     19: "carta",
     20: "foto",
     21: "especial",
