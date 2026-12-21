@@ -5,223 +5,235 @@ const MINIJUEGOS_POR_DIA = {
     10: "blockblast",
     11: "piano_tiles",
     14: "tic_tac_toe",
-    21: "rasca"
+    21: "sopa_letras"
 };
 const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
+const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras 🎮💜";
 
 function iniciarMinijuegoDia21(contenedor, onCompletar) {
-  const tamaño = 11;
+    const tamaño = 11;
 
-  const colocaciones = [
-    { palabra: "BRAWLERITO", r: 0,  c: 0,  dr: 0, dc: 1 },
-    { palabra: "TAEHYUNG",   r: 0,  c: 8,  dr: 1, dc: 0 },
-    { palabra: "JUNGKOOK",   r: 10, c: 1,  dr: 0, dc: 1 },
-    { palabra: "WILSON",     r: 0,  c: 3,  dr: 1, dc: 0 },
-    { palabra: "JHOPE",      r: 2,  c: 4,  dr: 0, dc: 1 },
-    { palabra: "JIMIN",      r: 2,  c: 0,  dr: 1, dc: 0 },
-    { palabra: "JOKER",      r: 8,  c: 0,  dr: 0, dc: 1 },
-    { palabra: "ROCKY",      r: 1,  c: 10, dr: 1, dc: 0 },
-    { palabra: "SUGA",       r: 6,  c: 1,  dr: 0, dc: 1 },
-    { palabra: "CELE",       r: 1,  c: 1,  dr: 1, dc: 0 },
-    { palabra: "JIN",        r: 5,  c: 5,  dr: 1, dc: 1 },
-    { palabra: "EMI",        r: 9,  c: 5,  dr: 0, dc: 1 },
-    { palabra: "RM",         r: 7,  c: 10, dr: 1, dc: 0 }
-  ];
+    const colocaciones = [
+        { palabra: "BRAWLERITO", r: 0,  c: 0,  dr: 0, dc: 1 },
+        { palabra: "TAEHYUNG",   r: 0,  c: 8,  dr: 1, dc: 0 },
+        { palabra: "JUNGKOOK",   r: 10, c: 1,  dr: 0, dc: 1 },
+        { palabra: "WILSON",     r: 0,  c: 3,  dr: 1, dc: 0 },
+        { palabra: "JHOPE",      r: 2,  c: 4,  dr: 0, dc: 1 },
+        { palabra: "JIMIN",      r: 2,  c: 0,  dr: 1, dc: 0 },
+        { palabra: "JOKER",      r: 8,  c: 0,  dr: 0, dc: 1 },
+        { palabra: "ROCKY",      r: 1,  c: 10, dr: 1, dc: 0 },
+        { palabra: "SUGA",       r: 6,  c: 1,  dr: 0, dc: 1 },
+        { palabra: "CELE",       r: 1,  c: 1,  dr: 1, dc: 0 },
+        { palabra: "JIN",        r: 5,  c: 5,  dr: 1, dc: 1 },
+        { palabra: "EMI",        r: 9,  c: 5,  dr: 0, dc: 1 },
+        { palabra: "RM",         r: 7,  c: 10, dr: 1, dc: 0 }
+    ];
 
-  const palabras = colocaciones.map(item => item.palabra);
-  const grid = Array.from({ length: tamaño }, () => Array(tamaño).fill(""));
+    const palabras = colocaciones.map(item => item.palabra);
+    const grid = Array.from({ length: tamaño }, () => Array(tamaño).fill(""));
 
-  for (const { palabra, r, c, dr, dc } of colocaciones) {
-    for (let i = 0; i < palabra.length; i++) {
-      grid[r + i * dr][c + i * dc] = palabra[i];
-    }
-  }
-
-  const letrasRelleno = "ABCDEFGHIKLMNOPQRSTUVXYZ";
-  for (let r = 0; r < tamaño; r++) {
-    for (let c = 0; c < tamaño; c++) {
-      if (!grid[r][c]) {
-        grid[r][c] = letrasRelleno[Math.floor(Math.random() * letrasRelleno.length)];
-      }
-    }
-  }
-
-  const encontradas = new Set();
-  let inicio = null;
-
-  contenedor.innerHTML = `
-    <div style="
-      width: 100%;
-      max-width: 370px;
-      margin: 0 auto;
-      padding: 12px;
-      background: linear-gradient(180deg, #1b0b34 0%, #2e1065 100%);
-      border: 2px solid #c084fc;
-      border-radius: 18px;
-      box-shadow: 0 0 20px rgba(192, 132, 252, 0.35);
-      user-select: none;
-      text-align: center;
-      color: #f3e8ff;
-      box-sizing: border-box;
-    ">
-      <div style="font-weight: 800; font-size: 15px; margin-bottom: 4px; color: #fef08a;">
-        💜 Sopa de letras — Día 21
-      </div>
-      <div style="font-size: 12px; opacity: 0.9; margin-bottom: 10px;">
-        Toca la <b>primera</b> y la <b>última</b> letra de cada palabra
-      </div>
-
-      <div id="lista-palabras-d21" style="
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 5px;
-        margin-bottom: 10px;
-      ">
-        ${palabras.map(p => `
-          <span data-word="${p}" style="
-            font-size: 11px;
-            font-weight: 700;
-            padding: 3px 7px;
-            border-radius: 999px;
-            background: rgba(192, 132, 252, 0.2);
-            border: 1px solid rgba(192, 132, 252, 0.5);
-          ">${p}</span>
-        `).join("")}
-      </div>
-
-      <div id="tablero-d21" style="
-        display: grid;
-        grid-template-columns: repeat(${tamaño}, 1fr);
-        gap: 3px;
-      "></div>
-
-      <div id="estado-d21" style="
-        margin-top: 10px;
-        font-size: 13px;
-        font-weight: 700;
-        min-height: 18px;
-        color: #e9d5ff;
-      ">Encontradas: 0 / ${palabras.length}</div>
-    </div>
-  `;
-
-  const tablero = contenedor.querySelector("#tablero-d21");
-  const estado = contenedor.querySelector("#estado-d21");
-  const celdas = [];
-
-  for (let r = 0; r < tamaño; r++) {
-    celdas[r] = [];
-    for (let c = 0; c < tamaño; c++) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.textContent = grid[r][c];
-      btn.style.cssText = `
-        aspect-ratio: 1 / 1;
-        border: 1px solid rgba(216, 180, 254, 0.35);
-        border-radius: 6px;
-        background: rgba(255, 255, 255, 0.08);
-        color: #ffffff;
-        font-weight: 800;
-        font-size: 12px;
-        cursor: pointer;
-        transition: all 0.12s ease;
-        padding: 0;
-        line-height: 1;
-      `;
-      btn.addEventListener("click", () => manejarToque(r, c));
-      tablero.appendChild(btn);
-      celdas[r][c] = btn;
-    }
-  }
-
-  function pintarCelda(r, c, modo) {
-    const el = celdas[r][c];
-    if (modo === "seleccion") {
-      el.style.background = "#facc15";
-      el.style.color = "#1b0b34";
-      el.style.borderColor = "#fef08a";
-    } else if (el.dataset.found === "1") {
-      el.style.background = "#a855f7";
-      el.style.color = "#fef08a";
-      el.style.borderColor = "#fef08a";
-    } else {
-      el.style.background = "rgba(255, 255, 255, 0.08)";
-      el.style.color = "#ffffff";
-      el.style.borderColor = "rgba(216, 180, 254, 0.35)";
-    }
-  }
-
-  function obtenerLinea(r1, c1, r2, c2) {
-    const dr = r2 - r1;
-    const dc = c2 - c1;
-    const pasos = Math.max(Math.abs(dr), Math.abs(dc));
-    if (pasos === 0) return null;
-    if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return null;
-
-    const stepR = Math.sign(dr);
-    const stepC = Math.sign(dc);
-    const coords = [];
-    for (let i = 0; i <= pasos; i++) {
-      coords.push([r1 + i * stepR, c1 + i * stepC]);
-    }
-    return coords;
-  }
-
-  function manejarToque(r, c) {
-    if (!inicio) {
-      inicio = [r, c];
-      pintarCelda(r, c, "seleccion");
-      return;
+    for (const { palabra, r, c, dr, dc } of colocaciones) {
+        for (let i = 0; i < palabra.length; i++) {
+            grid[r + i * dr][c + i * dc] = palabra[i];
+        }
     }
 
-    const [r1, c1] = inicio;
-    pintarCelda(r1, c1, "normal");
-    inicio = null;
-
-    if (r1 === r && c1 === c) return;
-
-    const linea = obtenerLinea(r1, c1, r, c);
-    if (!linea) {
-      estado.textContent = `Intenta en línea recta o diagonal (${encontradas.size} / ${palabras.length})`;
-      return;
+    const letrasRelleno = "ABCDEFGHIKLMNOPQRSTUVXYZ";
+    for (let r = 0; r < tamaño; r++) {
+        for (let c = 0; c < tamaño; c++) {
+            if (!grid[r][c]) {
+                grid[r][c] = letrasRelleno[Math.floor(Math.random() * letrasRelleno.length)];
+            }
+        }
     }
 
-    const texto = linea.map(([lr, lc]) => grid[lr][lc]).join("");
-    const reverso = texto.split("").reverse().join("");
-    let palabraHallada = null;
+    const encontradas = new Set();
+    let inicio = null;
 
-    if (palabras.includes(texto) && !encontradas.has(texto)) {
-      palabraHallada = texto;
-    } else if (palabras.includes(reverso) && !encontradas.has(reverso)) {
-      palabraHallada = reverso;
+    contenedor.innerHTML = `
+        <div style="
+            width: 100%;
+            max-width: 370px;
+            margin: 0 auto;
+            padding: 12px;
+            background: linear-gradient(180deg, #1b0b34 0%, #2e1065 100%);
+            border: 2px solid #c084fc;
+            border-radius: 18px;
+            box-shadow: 0 0 20px rgba(192, 132, 252, 0.35);
+            user-select: none;
+            text-align: center;
+            color: #f3e8ff;
+            box-sizing: border-box;
+        ">
+            <div style="font-weight: 800; font-size: 15px; margin-bottom: 4px; color: #fef08a;">
+                💜 Sopa de letras — Día 21
+            </div>
+            <div style="font-size: 12px; opacity: 0.9; margin-bottom: 10px;">
+                Toca la <b>primera</b> y la <b>última</b> letra de cada palabra
+            </div>
+
+            <div id="lista-palabras-d21" style="
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 5px;
+                margin-bottom: 10px;
+            ">
+                ${palabras.map(p => `
+                    <span data-word="${p}" style="
+                        font-size: 11px;
+                        font-weight: 700;
+                        padding: 3px 7px;
+                        border-radius: 999px;
+                        background: rgba(192, 132, 252, 0.2);
+                        border: 1px solid rgba(192, 132, 252, 0.5);
+                    ">${p}</span>
+                `).join("")}
+            </div>
+
+            <div id="tablero-d21" style="
+                display: grid;
+                grid-template-columns: repeat(${tamaño}, 1fr);
+                gap: 3px;
+            "></div>
+
+            <div id="estado-d21" style="
+                margin-top: 10px;
+                font-size: 13px;
+                font-weight: 700;
+                min-height: 18px;
+                color: #e9d5ff;
+            ">Encontradas: 0 / ${palabras.length}</div>
+        </div>
+    `;
+
+    const tablero = contenedor.querySelector("#tablero-d21");
+    const estado = contenedor.querySelector("#estado-d21");
+    const celdas = [];
+
+    for (let r = 0; r < tamaño; r++) {
+        celdas[r] = [];
+        for (let c = 0; c < tamaño; c++) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = grid[r][c];
+            btn.style.cssText = `
+                aspect-ratio: 1 / 1;
+                border: 1px solid rgba(216, 180, 254, 0.35);
+                border-radius: 6px;
+                background: rgba(255, 255, 255, 0.08);
+                color: #ffffff;
+                font-weight: 800;
+                font-size: 12px;
+                cursor: pointer;
+                transition: all 0.12s ease;
+                padding: 0;
+                line-height: 1;
+            `;
+            btn.addEventListener("click", () => manejarToque(r, c));
+            tablero.appendChild(btn);
+            celdas[r][c] = btn;
+        }
     }
 
-    if (palabraHallada) {
-      encontradas.add(palabraHallada);
-      for (const [lr, lc] of linea) {
-        celdas[lr][lc].dataset.found = "1";
-        pintarCelda(lr, lc, "normal");
-      }
-
-      const badge = contenedor.querySelector(`[data-word="${palabraHallada}"]`);
-      if (badge) {
-        badge.style.background = "#a855f7";
-        badge.style.color = "#fef08a";
-        badge.style.textDecoration = "line-through";
-      }
-
-      estado.textContent = `¡Encontraste ${palabraHallada}! (${encontradas.size} / ${palabras.length}) 💜`;
-
-      if (encontradas.size === palabras.length) {
-        estado.style.color = "#fef08a";
-        estado.textContent = "✨ ¡Las encontraste todas, Cele! ✨";
-        setTimeout(() => onCompletar(), 900);
-      }
-    } else {
-      estado.textContent = `Esa no es, intenta otra (${encontradas.size} / ${palabras.length})`;
+    function pintarCelda(r, c, modo) {
+        const el = celdas[r][c];
+        if (modo === "seleccion") {
+            el.style.background = "#facc15";
+            el.style.color = "#1b0b34";
+            el.style.borderColor = "#fef08a";
+        } else if (el.dataset.found === "1") {
+            el.style.background = "#a855f7";
+            el.style.color = "#fef08a";
+            el.style.borderColor = "#fef08a";
+        } else {
+            el.style.background = "rgba(255, 255, 255, 0.08)";
+            el.style.color = "#ffffff";
+            el.style.borderColor = "rgba(216, 180, 254, 0.35)";
+        }
     }
-  }
+
+    function obtenerLinea(r1, c1, r2, c2) {
+        const dr = r2 - r1;
+        const dc = c2 - c1;
+        const pasos = Math.max(Math.abs(dr), Math.abs(dc));
+        if (pasos === 0) return null;
+        if (dr !== 0 && dc !== 0 && Math.abs(dr) !== Math.abs(dc)) return null;
+
+        const stepR = Math.sign(dr);
+        const stepC = Math.sign(dc);
+        const coords = [];
+        for (let i = 0; i <= pasos; i++) {
+            coords.push([r1 + i * stepR, c1 + i * stepC]);
+        }
+        return coords;
+    }
+
+    function manejarToque(r, c) {
+        if (!inicio) {
+            inicio = [r, c];
+            pintarCelda(r, c, "seleccion");
+            return;
+        }
+
+        const [r1, c1] = inicio;
+        pintarCelda(r1, c1, "normal");
+        inicio = null;
+
+        if (r1 === r && c1 === c) return;
+
+        const linea = obtenerLinea(r1, c1, r, c);
+        if (!linea) {
+            sonar("error");
+            estado.textContent = `Intenta en línea recta o diagonal (${encontradas.size} / ${palabras.length})`;
+            return;
+        }
+
+        const texto = linea.map(([lr, lc]) => grid[lr][lc]).join("");
+        const reverso = texto.split("").reverse().join("");
+        let palabraHallada = null;
+
+        if (palabras.includes(texto) && !encontradas.has(texto)) {
+            palabraHallada = texto;
+        } else if (palabras.includes(reverso) && !encontradas.has(reverso)) {
+            palabraHallada = reverso;
+        }
+
+        if (palabraHallada) {
+            encontradas.add(palabraHallada);
+            sonar("ok");
+            vibrar(15);
+
+            for (const [lr, lc] of linea) {
+                celdas[lr][lc].dataset.found = "1";
+                pintarCelda(lr, lc, "normal");
+            }
+
+            const badge = contenedor.querySelector(`[data-word="${palabraHallada}"]`);
+            if (badge) {
+                badge.style.background = "#a855f7";
+                badge.style.color = "#fef08a";
+                badge.style.textDecoration = "line-through";
+            }
+
+            estado.textContent = `¡Encontraste ${palabraHallada}! (${encontradas.size} / ${palabras.length}) 💜`;
+
+            if (encontradas.size === palabras.length) {
+                estado.style.color = "#fef08a";
+                estado.textContent = "✨ ¡Las encontraste todas, Cele! ✨";
+                sonar("win");
+                vibrar([30, 40, 60]);
+                setTimeout(() => {
+                    if (contenedor.isConnected && typeof onCompletar === "function") {
+                        onCompletar({ ganoVale: true, valeTexto: VALE_SOPA_DIA_21 });
+                    }
+                }, 900);
+            }
+        } else {
+            sonar("error");
+            estado.textContent = `Esa no es, intenta otra (${encontradas.size} / ${palabras.length})`;
+        }
+    }
 }
 
 const CINCO_COSAS_DIA_5 = [
@@ -2102,6 +2114,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     else if (tipo === "tic_tac_toe") renderTicTacToe(contenedor, onCompletar);
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
+    else if (tipo === "sopa_letras") iniciarMinijuegoDia21(contenedor, onCompletar);
     else return false;
 
     return true;
