@@ -8,7 +8,7 @@ const MINIJUEGOS_POR_DIA = {
     21: "sopa_letras"
 };
 const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
-const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras 🎮💜";
+const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras va bb pero no tan caro no seas mala que te conozco";
 
 function iniciarMinijuegoDia21(contenedor, onCompletar) {
     const tamaño = 11;
