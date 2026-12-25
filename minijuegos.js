@@ -79,7 +79,7 @@ function renderDiferenciasDia24(contenedor, onCompletar) {
                 cursor: crosshair;
                 touch-action: manipulation;
             ">
-                <img id="d24-img" src="./dia24.jpg" alt="Encuentra las 5 diferencias" style="
+                <img id="d24-img" src="./conbts.jpg" alt="Encuentra las 5 diferencias" style="
                     display: block;
                     width: 100%;
                     height: auto;
