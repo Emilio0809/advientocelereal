@@ -5,10 +5,230 @@ const MINIJUEGOS_POR_DIA = {
     10: "blockblast",
     11: "piano_tiles",
     14: "tic_tac_toe",
-    21: "sopa_letras"
+    21: "sopa_letras",
+    24: "diferencias"
 };
 const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
-const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras va bb pero no tan caro no seas mala que te conozco";
+const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras 🎮💜";
+const VALE_TIKTOK_DIA_24 = "Vale por cambiar tu foto de perfil de TikTok por la que yo diga (sin quejarse bb) 😂💜";
+
+function renderDiferenciasDia24(contenedor, onCompletar) {
+    const diferencias = [
+        { id: "estrella", nombre: "La estrella del árbol", x: 17,   yTop: 20,   yBot: 62,   r: 8 },
+        { id: "botas",    nombre: "Las botas de la chimenea", x: 90, yTop: 31.5, yBot: 73.5, r: 9.5 },
+        { id: "taza",     nombre: "La taza de la mesa",    x: 57.5, yTop: 47,   yBot: 89,   r: 7.5 },
+        { id: "gorro",    nombre: "El gorro de JK",        x: 70.5, yTop: 35,   yBot: 77,   r: 8 },
+        { id: "regalo",   nombre: "El regalo de la esquina", x: 84.5, yTop: 50.5, yBot: 92.5, r: 9 }
+    ];
+
+    const encontradas = new Set();
+    let terminado = false;
+
+    contenedor.innerHTML = `
+        <div style="
+            width: 100%;
+            max-width: 390px;
+            margin: 0 auto;
+            padding: 12px;
+            background: linear-gradient(180deg, #1b0b34 0%, #2e1065 100%);
+            border: 2px solid #c084fc;
+            border-radius: 18px;
+            box-shadow: 0 0 22px rgba(192, 132, 252, 0.4);
+            user-select: none;
+            text-align: center;
+            color: #f3e8ff;
+            box-sizing: border-box;
+        ">
+            <div style="font-weight: 800; font-size: 15px; margin-bottom: 4px; color: #fef08a;">
+                🎄 Día 24 · Encuentra las 5 diferencias 💜
+            </div>
+            <div style="font-size: 12px; opacity: 0.9; margin-bottom: 8px;">
+                Toca las 5 diferencias directamente sobre la imagen
+            </div>
+
+            <div style="
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 8px;
+                padding: 6px 10px;
+                border-radius: 10px;
+                background: rgba(255, 255, 255, 0.08);
+                font-size: 12px;
+                font-weight: 700;
+            ">
+                <span id="d24-contador">Encontradas: 0 / ${diferencias.length}</span>
+                <button type="button" id="d24-pista" style="
+                    border: 1px solid #fef08a;
+                    background: rgba(254, 240, 138, 0.15);
+                    color: #fef08a;
+                    border-radius: 999px;
+                    padding: 3px 10px;
+                    font-size: 11px;
+                    font-weight: 700;
+                    cursor: pointer;
+                ">💡 Pista</button>
+            </div>
+
+            <div id="d24-marco" style="
+                position: relative;
+                width: 100%;
+                border-radius: 12px;
+                overflow: hidden;
+                border: 2px solid rgba(216, 180, 254, 0.5);
+                cursor: crosshair;
+                touch-action: manipulation;
+            ">
+                <img id="d24-img" src="./dia24.jpg" alt="Encuentra las 5 diferencias" style="
+                    display: block;
+                    width: 100%;
+                    height: auto;
+                    pointer-events: none;
+                " />
+                <div id="d24-capa" style="
+                    position: absolute;
+                    inset: 0;
+                    pointer-events: none;
+                "></div>
+            </div>
+
+            <div id="d24-estado" style="
+                margin-top: 10px;
+                font-size: 13px;
+                font-weight: 700;
+                min-height: 20px;
+                color: #e9d5ff;
+            ">¡Busca bien, amor! 👀💜</div>
+
+            <div id="d24-final" class="hidden" style="
+                margin-top: 12px;
+                padding: 12px;
+                border-radius: 14px;
+                background: rgba(168, 85, 247, 0.25);
+                border: 1px solid #fef08a;
+            ">
+                <div style="font-size: 16px; font-weight: 800; color: #fef08a; margin-bottom: 6px;">
+                    🎄 Feliz Navidad mi cele pechocha 💜
+                </div>
+                <div style="font-size: 12px; color: #f3e8ff; margin-bottom: 10px;">
+                    Encontraste las 5 diferencias y desbloqueaste tu último vale del calendario ✨
+                </div>
+                <button type="button" id="d24-reclamar" class="mj-btn-accion" style="width: 100%;">
+                    Reclamar vale de Navidad 💜
+                </button>
+            </div>
+        </div>
+    `;
+
+    const marcoEl = contenedor.querySelector("#d24-marco");
+    const capaEl = contenedor.querySelector("#d24-capa");
+    const contadorEl = contenedor.querySelector("#d24-contador");
+    const estadoEl = contenedor.querySelector("#d24-estado");
+    const btnPista = contenedor.querySelector("#d24-pista");
+    const finalEl = contenedor.querySelector("#d24-final");
+    const btnReclamar = contenedor.querySelector("#d24-reclamar");
+
+    function marcarCirculo(xPct, yPct, color = "#fef08a", temporal = false) {
+        const anillo = document.createElement("div");
+        anillo.style.cssText = `
+            position: absolute;
+            left: ${xPct}%;
+            top: ${yPct}%;
+            width: 13%;
+            aspect-ratio: 1 / 1;
+            transform: translate(-50%, -50%);
+            border: 3px solid ${color};
+            border-radius: 50%;
+            box-shadow: 0 0 10px ${color}, inset 0 0 6px ${color};
+            box-sizing: border-box;
+            pointer-events: none;
+        `;
+        capaEl.appendChild(anillo);
+        if (temporal) {
+            setTimeout(() => anillo.remove(), 900);
+        }
+    }
+
+    function marcarError(xPct, yPct) {
+        const cruz = document.createElement("div");
+        cruz.textContent = "✕";
+        cruz.style.cssText = `
+            position: absolute;
+            left: ${xPct}%;
+            top: ${yPct}%;
+            transform: translate(-50%, -50%);
+            color: #fb7185;
+            font-size: 20px;
+            font-weight: 900;
+            text-shadow: 0 0 6px #000;
+            pointer-events: none;
+        `;
+        capaEl.appendChild(cruz);
+        setTimeout(() => cruz.remove(), 450);
+    }
+
+    marcoEl.addEventListener("click", (e) => {
+        if (terminado) return;
+        const rect = marcoEl.getBoundingClientRect();
+        const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+        const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+
+        let hallada = null;
+        for (const d of diferencias) {
+            if (encontradas.has(d.id)) continue;
+            const distBot = Math.hypot(xPct - d.x, yPct - d.yBot);
+            const distTop = Math.hypot(xPct - d.x, yPct - d.yTop);
+            if (distBot <= d.r || distTop <= d.r) {
+                hallada = d;
+                break;
+            }
+        }
+
+        if (hallada) {
+            encontradas.add(hallada.id);
+            marcarCirculo(hallada.x, hallada.yTop, "#4ade80", false);
+            marcarCirculo(hallada.x, hallada.yBot, "#fef08a", false);
+            sonar("ok");
+            vibrar(18);
+            contadorEl.textContent = `Encontradas: ${encontradas.size} / ${diferencias.length}`;
+            estadoEl.textContent = `¡Encontraste: ${hallada.nombre}! 💜`;
+
+            if (encontradas.size === diferencias.length) {
+                terminado = true;
+                btnPista.disabled = true;
+                btnPista.style.opacity = "0.4";
+                estadoEl.style.color = "#fef08a";
+                estadoEl.textContent = "✨ ¡Las encontraste todas! ✨";
+                finalEl.classList.remove("hidden");
+                sonar("win");
+                vibrar([30, 40, 60]);
+            }
+        } else {
+            marcarError(xPct, yPct);
+            sonar("error");
+            vibrar(20);
+            estadoEl.textContent = "Ahí no hay diferencia, sigue buscando 👀";
+        }
+    });
+
+    btnPista.addEventListener("click", () => {
+        if (terminado) return;
+        const pendiente = diferencias.find((d) => !encontradas.has(d.id));
+        if (!pendiente) return;
+        sonar("ok");
+        marcarCirculo(pendiente.x, pendiente.yBot, "#38bdf8", true);
+        estadoEl.textContent = `Pista: revisa ${pendiente.nombre.toLowerCase()} 💡`;
+    });
+
+    btnReclamar.addEventListener("click", () => {
+        if (contenedor.isConnected && typeof onCompletar === "function") {
+            onCompletar({
+                ganoVale: true,
+                valeTexto: VALE_TIKTOK_DIA_24
+            });
+        }
+    });
+}
 
 function iniciarMinijuegoDia21(contenedor, onCompletar) {
     const tamaño = 11;
@@ -398,7 +618,6 @@ function renderBlockBlast(contenedor, onCompletar) {
                 });
             }
         } catch {
-            // Ignora errores si el navegador bloquea el audio
         }
     }
 
@@ -408,7 +627,6 @@ function renderBlockBlast(contenedor, onCompletar) {
                 navigator.vibrate(patron);
             }
         } catch {
-            // Ignora si el dispositivo no soporta vibración
         }
     }
 
@@ -899,7 +1117,6 @@ function renderQuizBTS(contenedor, onGanar) {
                 if (bloqueado) return;
                 bloqueado = true;
 
-                // En la ultima pregunta no avanza hasta que seleccione Emilio
                 if (esUltima && idx !== actual.correcta) {
                     falloUltima = true;
                     btn.classList.add("incorrecta");
@@ -2115,6 +2332,7 @@ export function montarMinijuegoSiCorresponde(dia, contenedor, onCompletar) {
     else if (tipo === "estrellitas") renderEstrellitas(contenedor, onCompletar);
     else if (tipo === "rasca") renderRasca(contenedor, onCompletar);
     else if (tipo === "sopa_letras") iniciarMinijuegoDia21(contenedor, onCompletar);
+    else if (tipo === "diferencias") renderDiferenciasDia24(contenedor, onCompletar);
     else return false;
 
     return true;
