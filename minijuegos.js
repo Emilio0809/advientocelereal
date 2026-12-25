@@ -10,7 +10,7 @@ const MINIJUEGOS_POR_DIA = {
 };
 const VALE_BLOCK_BLAST_DIA_10 = "Vale por un solo permiso para una salida con tus amigas";
 const VALE_SOPA_DIA_21 = "Vale por comprarte el juego que tú quieras 🎮💜";
-const VALE_TIKTOK_DIA_24 = "Vale por cambiar tu foto de perfil de TikTok por la que yo diga (sin quejarse bb) 😂💜";
+const VALE_TIKTOK_DIA_24 = "Vale por cambiar tu foto de perfil de TikTok por la que yo diga";
 
 function renderDiferenciasDia24(contenedor, onCompletar) {
     const diferencias = [
