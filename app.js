@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getDatabase, ref, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { montarMinijuegoSiCorresponde } from "./minijuegos.js?v=22";
+import { montarMinijuegoSiCorresponde } from "./minijuegos.js?v=24";
 
 // Cambia a 4, 5, 7, 14, 21 o 24 para probar; dejalo en null antes de subirlo para ella
 const DIA_PRUEBA = null;
@@ -44,7 +44,7 @@ const zonaValeEl = document.getElementById("zona-vale");
 const valeTextoEl = document.getElementById("vale-texto");
 const btnCanjearEl = document.getElementById("btn-canjear");
 
-const DIAS_CON_MINIJUEGO = [4, 5, 7, 10, 11, 14, 21];
+const DIAS_CON_MINIJUEGO = [4, 5, 7, 10, 11, 14, 21, 24];
 
 const ESTILOS = {
     carta: { icono: "✉️", etiqueta: "Carta del día" },
@@ -247,7 +247,13 @@ function revelarContenidoDia(dia, info, estilo, extra = {}) {
     const cierre =
         extra?.cierreDia5 ||
         extra?.cierreDia11 ||
-        (dia === 5 ? "ahora dime tu que es lo que mas te gusta de mi amor" : dia === 11 ? "Muy bien amor 🥰" : "");
+        (dia === 5
+            ? "ahora dime tu que es lo que mas te gusta de mi amor"
+            : dia === 11
+                ? "Muy bien amor 🥰"
+                : dia === 24
+                    ? "🎄 Feliz Navidad mi cele pechocha 💜"
+                    : "");
 
     if (cierre && zonaMinijuegoEl) {
         const cierreEl = document.createElement("p");
